@@ -40,7 +40,7 @@ NAME="autispeak-build-${ID//[^a-z0-9-]/}"
 az container create -g "$RG" -n "$NAME" --image "$LOGIN/autispeak-src:$ID" \
   --assign-identity "$ID_RES" --acr-identity "$ID_RES" --os-type Linux --cpu 4 --memory 16 --restart-policy Never \
   --environment-variables "ACR=$LOGIN" "ARTIFACT=autispeak-apk:$ID" "IDENTITY_CLIENT_ID=$ID_CLIENT" "ABIS=${ABIS:-arm64-v8a,x86_64}" \
-  "${SECURE[@]}" -o none
+  ${SECURE[@]+"${SECURE[@]}"} -o none
 trap 'rm -rf "$CTX"; az container delete -g "$RG" -n "$NAME" -y -o none' EXIT
 
 while true; do

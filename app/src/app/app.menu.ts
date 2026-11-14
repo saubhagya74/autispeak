@@ -4,7 +4,7 @@ import type { TranslationKey } from '../core/i18n';
 import type { Selection } from '../services/sentence.service';
 
 /** Menu metadata for every page. Kept apart from app.routes.ts so pages can import it without a cycle. */
-export type RouteName = 'Onboarding' | 'Board' | 'Review' | 'Show' | 'Phrases' | 'MyCards' | 'Settings' | 'Guardian' | 'GuardianView' | 'About';
+export type RouteName = 'Onboarding' | 'Board' | 'Review' | 'Show' | 'Phrases' | 'MyCards' | 'Settings' | 'Guardian' | 'GuardianView' | 'About' | 'Developer';
 
 export type RootStackParamList = {
   Onboarding: undefined;
@@ -18,6 +18,7 @@ export type RootStackParamList = {
   Guardian: undefined;
   GuardianView: undefined;
   About: undefined;
+  Developer: undefined;
 };
 
 export type AppNavigation = NativeStackNavigationProp<RootStackParamList>;
@@ -35,6 +36,7 @@ export const ROUTE_TITLES: Record<RouteName, TranslationKey> = {
   Guardian: 'routeGuardian',
   GuardianView: 'routeGuardianView',
   About: 'routeAbout',
+  Developer: 'routeDeveloper',
 };
 
 export interface MenuItem {

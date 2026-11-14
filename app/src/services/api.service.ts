@@ -87,6 +87,7 @@ let registering: Promise<string> | null = null;
 
 async function register(): Promise<string> {
   const deviceId = (await SecureStore.getItemAsync(DEVICE_KEY)) ?? undefined;
+  log.info('registering device', { known: !!deviceId });
   const result = await raw<{ token: string; deviceId: string }>('/auth/device', { method: 'POST', body: deviceId ? { deviceId } : {}, auth: false });
   await SecureStore.setItemAsync(TOKEN_KEY, result.token);
   await SecureStore.setItemAsync(DEVICE_KEY, result.deviceId);
@@ -105,6 +106,11 @@ async function token(forceNew = false): Promise<string> {
   return registering;
 }
 
+/** Path safe to log: guardian share codes are secrets, so they are masked. */
+function logPath(path: string): string {
+  return path.replace(/^\/guardian\/(?!link|updates)[^/]+/, '/guardian/***');
+}
+
 function kindForStatus(status: number): ApiErrorKind {
   if (status === 401) return 'unauthorized';
   if (status === 404) return 'notFound';
@@ -117,6 +123,9 @@ async function raw<T>(path: string, options: RequestOptions = {}, bearer?: strin
   const { method = 'GET', body, timeoutMs = config.requestTimeoutMs, binary } = options;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const started = Date.now();
+  const safePath = logPath(path);
+  log.debug('request', { method, path: safePath, auth: !!bearer });
   const headers: Record<string, string> = { Accept: binary ? 'audio/mpeg' : 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (bearer) headers.Authorization = `Bearer ${bearer}`;
@@ -130,7 +139,7 @@ async function raw<T>(path: string, options: RequestOptions = {}, bearer?: strin
     });
   } catch (error) {
     const aborted = controller.signal.aborted;
-    log.warn(`${method} ${path} failed`, aborted ? 'timeout' : String(error));
+    log.warn('request failed', { method, path: safePath, ms: Date.now() - started, reason: aborted ? 'timeout' : String(error) });
     throw new ApiError(aborted ? 'timeout' : 'offline', aborted ? 'Request timed out' : 'Network unavailable');
   } finally {
     clearTimeout(timer);
@@ -142,11 +151,18 @@ async function raw<T>(path: string, options: RequestOptions = {}, bearer?: strin
     } catch {
       // Error bodies are optional.
     }
+    log.warn('request error', { method, path: safePath, status: response.status, ms: Date.now() - started, body: payload });
     throw new ApiError(kindForStatus(response.status), `HTTP ${response.status}`, response.status, payload);
   }
-  if (binary) return (await response.arrayBuffer()) as T;
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  log.info('response', { method, path: safePath, status: response.status, ms: Date.now() - started });
+  try {
+    if (binary) return (await response.arrayBuffer()) as T;
+    if (response.status === 204) return undefined as T;
+    return (await response.json()) as T;
+  } catch (error) {
+    log.warn('bad response body', { method, path: safePath, status: response.status, error });
+    throw new ApiError('bad', 'Unreadable response', response.status);
+  }
 }
 
 /** Authenticated request; re-registers the device once on 401. */
@@ -156,6 +172,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     return await raw<T>(path, options, await token());
   } catch (error) {
     if (error instanceof ApiError && error.kind === 'unauthorized') {
+      log.info('token rejected, registering again', { path: logPath(path) });
       return raw<T>(path, options, await token(true));
     }
     throw error;
@@ -187,6 +204,7 @@ export const apiService = {
 
   /** Forgets the device token (after "Delete all my data"). */
   async forgetDevice() {
+    log.info('forgetting device token');
     tokenCache = null;
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     await SecureStore.deleteItemAsync(DEVICE_KEY);

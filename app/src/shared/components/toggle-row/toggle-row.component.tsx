@@ -1,20 +1,41 @@
 import { Pressable, Text, View } from 'react-native';
 
+import { devSlug, devTouched, useDevControl } from '../../../core/dev/dev-registry';
 import { useT } from '../../../core/i18n';
 import { useStyles } from '../../../core/theme';
 import { createStyles } from './toggle-row.styles';
 
 /** A whole-row switch with a written On/Off state (not colour alone). */
-export function ToggleRow({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange: (value: boolean) => void }) {
+export function ToggleRow({
+  label,
+  hint,
+  value,
+  onChange,
+  devId,
+}: {
+  label: string;
+  hint?: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+  /** Dev remote-control id (also the testID); defaults to a slug of the label. */
+  devId?: string;
+}) {
   const styles = useStyles(createStyles);
   const t = useT();
+  const id = devId ?? devSlug(label);
+  const toggle = () => onChange(!value);
+  useDevControl(id, { kind: 'toggle', label, onPress: toggle, value });
   return (
     <Pressable
+      testID={id}
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityHint={hint}
       accessibilityState={{ checked: value }}
-      onPress={() => onChange(!value)}
+      onPress={() => {
+        devTouched(id);
+        toggle();
+      }}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.texts}>

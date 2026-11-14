@@ -54,12 +54,16 @@ function speakOnDevice(text: string, options: SpeakOptions, id: number): Promise
       if (id === generation) setSpeaking(false);
       resolve('device');
     };
+    log.info('speaking with device voice', { id, length: text.length, language: options.language });
     Speech.speak(text, {
       language: deviceLanguage(options.language),
       rate: options.rate,
       onDone: done,
       onStopped: done,
-      onError: done,
+      onError: (error) => {
+        log.warn('device voice failed', { id, error });
+        done();
+      },
     });
   });
 }
@@ -87,6 +91,7 @@ async function speakOnline(text: string, options: SpeakOptions, id: number): Pro
     }
   });
   current.play();
+  log.info('playing online voice', { id, bytes: bytes.byteLength, voice: options.voice });
   return true;
 }
 
@@ -100,13 +105,14 @@ export const speechService = {
     if (!clean) return 'stopped';
     this.stop();
     const id = ++generation;
+    log.debug('speak requested', { id, length: clean.length, truncated: clean.length < text.trim().length, online: options.online });
     setSpeaking(true);
     if (options.online) {
       try {
         await speakOnline(clean, options, id);
         return id === generation ? 'online' : 'stopped';
       } catch (error) {
-        log.info('online voice unavailable, using device voice', String(error));
+        log.info('online voice unavailable, using device voice', { id, error });
       }
     }
     if (id !== generation) return 'stopped';
@@ -114,6 +120,7 @@ export const speechService = {
   },
 
   stop() {
+    if (speaking) log.info('speech stopped', { generation });
     generation++;
     releasePlayer();
     void Speech.stop();

@@ -46,7 +46,10 @@ export const phrasesService = {
     const clean = text.trim();
     const database = await db();
     const existing = await database.getFirstAsync<PhraseRow>('SELECT * FROM phrases WHERE text = ? AND deleted = 0', clean);
-    if (existing) return toPhrase(existing);
+    if (existing) {
+      log.debug('phrase already saved', { id: existing.id });
+      return toPhrase(existing);
+    }
     const row: PhraseRow = {
       id: localId('phrase'),
       remote_id: null,
@@ -64,6 +67,7 @@ export const phrasesService = {
       row.language,
       row.created_at,
     );
+    log.info('phrase added', { id: row.id, language, length: clean.length });
     return toPhrase(row);
   },
 
@@ -72,6 +76,7 @@ export const phrasesService = {
     const database = await db();
     if (phrase.remoteId) await database.runAsync('UPDATE phrases SET deleted = 1 WHERE id = ?', phrase.id);
     else await database.runAsync('DELETE FROM phrases WHERE id = ?', phrase.id);
+    log.info('phrase removed', { id: phrase.id, pendingServerDelete: !!phrase.remoteId });
   },
 
   /** Pushes new phrases and deletions, then pulls phrases saved from elsewhere. Throws if offline. */
@@ -84,6 +89,7 @@ export const phrasesService = {
           await apiService.deletePhrase(row.remote_id);
         } catch (error) {
           if (!(error instanceof ApiError && error.kind === 'notFound')) throw error;
+          log.debug('phrase already deleted on server', { id: row.id });
         }
       }
       await database.runAsync('DELETE FROM phrases WHERE id = ?', row.id);
@@ -108,6 +114,6 @@ export const phrasesService = {
         phrase.createdAt,
       );
     }
-    log.debug('phrases synced', { pushed: pending.length, pulled: remote.length });
+    log.info('phrases synced', { deleted: deleted.length, pushed: pending.length, remote: remote.length, pulled: remote.filter((p) => !known.has(p.id)).length });
   },
 };

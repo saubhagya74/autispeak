@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 
 import { AboutPage } from '../pages/about/about.page';
 import { BoardPage } from '../pages/board/board.page';
+import { DeveloperPage } from '../pages/developer/developer.page';
 import { GuardianViewPage } from '../pages/guardian-view/guardian-view.page';
 import { GuardianPage } from '../pages/guardian/guardian.page';
 import { MyCardsPage } from '../pages/my-cards/my-cards.page';
@@ -33,6 +34,7 @@ const PAGES: Record<RouteName, ComponentType> = {
   Guardian: GuardianPage,
   GuardianView: GuardianViewPage,
   About: AboutPage,
+  Developer: DeveloperPage,
 };
 
 export const APP_ROUTES: AppRoute[] = (Object.keys(PAGES) as RouteName[]).map((name) => ({

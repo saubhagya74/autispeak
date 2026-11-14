@@ -1,5 +1,6 @@
 import { Image, Pressable, Text, View } from 'react-native';
 
+import { devTouched, useDevControl } from '../../../core/dev/dev-registry';
 import { useStyles, useTheme } from '../../../core/theme';
 import type { BoardCard } from '../../../data/board';
 import { createStyles } from './pictogram-card.styles';
@@ -15,6 +16,8 @@ export interface PictogramCardProps {
   markLabel?: string;
   /** Override the category colour (e.g. favourites row). */
   tone?: 'favorites';
+  /** Dev remote-control id (also the testID). Defaults to `card-<card id>`. */
+  devId?: string;
 }
 
 export function CardImage({ card, size }: { card: Pick<BoardCard, 'image' | 'photoUri'>; size: number }) {
@@ -33,16 +36,22 @@ export function CardImage({ card, size }: { card: Pick<BoardCard, 'image' | 'pho
 }
 
 /** One big pictogram button. Picture + word, category colour, no animation. */
-export function PictogramCard({ card, label, size, onPress, hint, marked, markLabel, tone }: PictogramCardProps) {
+export function PictogramCard({ card, label, size, onPress, hint, marked, markLabel, tone, devId }: PictogramCardProps) {
   const styles = useStyles(createStyles);
   const theme = useTheme();
   const colours = theme.category[tone ?? card.category];
+  const id = devId ?? `card-${card.id}`;
+  useDevControl(id, { kind: 'card', label, onPress, value: marked ? 'marked' : undefined });
   return (
     <Pressable
+      testID={id}
       accessibilityRole="button"
       accessibilityLabel={marked && markLabel ? `${label}, ${markLabel}` : label}
       accessibilityHint={hint}
-      onPress={onPress}
+      onPress={() => {
+        devTouched(id);
+        onPress();
+      }}
       style={({ pressed }) => [
         styles.card,
         { width: size, backgroundColor: colours.bg, borderColor: colours.accent },

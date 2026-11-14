@@ -19,15 +19,15 @@ export function GuardianPage() {
             {vm.code}
           </Text>
           <Text style={styles.muted}>{t('codeHint')}</Text>
-          <AppButton title={t('revoke')} icon="✕" variant="danger" busy={vm.busy} disabled={!vm.online} onPress={vm.revoke} />
+          <AppButton devId="guardian-revoke" title={t('revoke')} icon="✕" variant="danger" busy={vm.busy} disabled={!vm.online} onPress={vm.revoke} />
         </Card>
       ) : (
         <Card>
           <Text style={styles.muted}>{t('notLinked')}</Text>
-          <AppButton title={t('createCode')} icon="＋" busy={vm.busy} disabled={!vm.online} onPress={vm.create} />
+          <AppButton devId="guardian-create" title={t('createCode')} icon="＋" busy={vm.busy} disabled={!vm.online} onPress={vm.create} />
         </Card>
       )}
-      <AppButton title={t('openGuardianView')} icon="▶" variant="secondary" onPress={vm.openGuardianView} />
+      <AppButton devId="open-guardian-view" title={t('openGuardianView')} icon="▶" variant="secondary" onPress={vm.openGuardianView} />
     </Screen>
   );
 }

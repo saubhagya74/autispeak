@@ -19,8 +19,8 @@ export function ShowPage() {
         </Text>
       </View>
       <ButtonRow>
-        <AppButton title={vm.t('speakIt')} icon="▶" variant="secondary" hint={vm.t('speakHint')} onPress={vm.speak} />
-        <AppButton title={vm.t('close')} icon="✕" onPress={vm.close} />
+        <AppButton devId="show-speak" title={vm.t('speakIt')} icon="▶" variant="secondary" hint={vm.t('speakHint')} onPress={vm.speak} />
+        <AppButton devId="show-close" title={vm.t('close')} icon="✕" onPress={vm.close} />
       </ButtonRow>
     </SafeAreaView>
   );

@@ -27,6 +27,7 @@ export function ReviewPage() {
       {vm.editing ? (
         <Card title={t('editLabel')}>
           <TextInput
+            testID="review-edit-input"
             value={vm.draft}
             onChangeText={vm.setDraft}
             placeholder={t('editPlaceholder')}
@@ -38,8 +39,8 @@ export function ReviewPage() {
             maxLength={400}
           />
           <ButtonRow>
-            <AppButton title={t('finishEdit')} icon="✓" onPress={vm.finishEdit} disabled={!vm.draft.trim()} />
-            <AppButton title={t('cancel')} variant="secondary" onPress={vm.cancelEdit} />
+            <AppButton devId="review-finish-edit" title={t('finishEdit')} icon="✓" onPress={vm.finishEdit} disabled={!vm.draft.trim()} />
+            <AppButton devId="review-cancel-edit" title={t('cancel')} variant="secondary" onPress={vm.cancelEdit} />
           </ButtonRow>
         </Card>
       ) : null}
@@ -55,12 +56,12 @@ export function ReviewPage() {
         <>
           <Text style={styles.muted}>{t('chooseHint')}</Text>
           <Notice text={vm.aiNote} tone="info" />
-          {vm.canRetry ? <AppButton title={t('tryAgain')} icon="↻" variant="secondary" onPress={vm.retry} /> : null}
+          {vm.canRetry ? <AppButton devId="review-retry" title={t('tryAgain')} icon="↻" variant="secondary" onPress={vm.retry} /> : null}
 
           {vm.clarification ? (
             <Card title={t('clarifyTitle')}>
               <Text style={styles.body}>{vm.clarification}</Text>
-              <AppButton title={t('clarifyAdjust')} icon="◀" variant="secondary" onPress={vm.adjustSelections} />
+              <AppButton devId="review-adjust" title={t('clarifyAdjust')} icon="◀" variant="secondary" onPress={vm.adjustSelections} />
             </Card>
           ) : null}
 
@@ -69,17 +70,17 @@ export function ReviewPage() {
               <Badge text={vm.aiBadge} tone="accent" />
               <Text style={styles.sentence}>{vm.aiText}</Text>
               <ButtonRow>
-                <AppButton title={t('accept')} icon="✓" hint={t('acceptHint')} onPress={vm.accept} />
-                <AppButton title={t('edit')} icon="✎" variant="secondary" onPress={() => vm.startEdit(vm.aiText)} />
+                <AppButton devId="review-accept" title={t('accept')} icon="✓" hint={t('acceptHint')} onPress={vm.accept} />
+                <AppButton devId="review-edit-ai" title={t('edit')} icon="✎" variant="secondary" onPress={() => vm.startEdit(vm.aiText)} />
               </ButtonRow>
               {vm.alternative ? (
                 <View style={styles.alternative}>
                   <Text style={styles.label}>{t('alternativeLabel')}</Text>
                   <Text style={styles.altSentence}>{vm.alternative}</Text>
-                  <AppButton title={t('useAlternative')} icon="⇄" variant="secondary" onPress={vm.useAlternative} />
+                  <AppButton devId="review-use-alternative" title={t('useAlternative')} icon="⇄" variant="secondary" onPress={vm.useAlternative} />
                 </View>
               ) : null}
-              <AppButton title={t('reject')} icon="✕" variant="secondary" hint={t('rejectHint')} onPress={vm.reject} />
+              <AppButton devId="review-reject" title={t('reject')} icon="✕" variant="secondary" hint={t('rejectHint')} onPress={vm.reject} />
               {vm.quota ? <Text style={styles.small}>{vm.quota}</Text> : null}
             </Card>
           ) : null}
@@ -88,8 +89,8 @@ export function ReviewPage() {
             <Badge text={t('simpleSentence')} />
             <Text style={styles.sentence}>{vm.simple}</Text>
             <ButtonRow>
-              <AppButton title={t('useSimple')} icon="✓" variant={vm.hasAi ? 'secondary' : 'primary'} hint={t('acceptHint')} onPress={vm.useSimple} />
-              <AppButton title={t('edit')} icon="✎" variant="secondary" onPress={() => vm.startEdit(vm.simple)} />
+              <AppButton devId="review-use-simple" title={t('useSimple')} icon="✓" variant={vm.hasAi ? 'secondary' : 'primary'} hint={t('acceptHint')} onPress={vm.useSimple} />
+              <AppButton devId="review-edit-simple" title={t('edit')} icon="✎" variant="secondary" onPress={() => vm.startEdit(vm.simple)} />
             </ButtonRow>
           </Card>
         </>
@@ -105,27 +106,27 @@ export function ReviewPage() {
           <ButtonRow>
             {vm.displayMode === 'show' ? (
               <>
-                <AppButton title={t('show')} icon="▣" hint={t('showHint')} onPress={vm.show} />
-                <AppButton title={t('speak')} icon="▶" variant="secondary" hint={t('speakHint')} onPress={vm.speak} />
+                <AppButton devId="review-show" title={t('show')} icon="▣" hint={t('showHint')} onPress={vm.show} />
+                <AppButton devId="review-speak" title={t('speak')} icon="▶" variant="secondary" hint={t('speakHint')} onPress={vm.speak} />
               </>
             ) : (
               <>
-                <AppButton title={t('speak')} icon="▶" hint={t('speakHint')} onPress={vm.speak} />
-                <AppButton title={t('show')} icon="▣" variant="secondary" hint={t('showHint')} onPress={vm.show} />
+                <AppButton devId="review-speak" title={t('speak')} icon="▶" hint={t('speakHint')} onPress={vm.speak} />
+                <AppButton devId="review-show" title={t('show')} icon="▣" variant="secondary" hint={t('showHint')} onPress={vm.show} />
               </>
             )}
           </ButtonRow>
           <ButtonRow>
-            <AppButton title={t('savePhrase')} icon="☆" variant="secondary" onPress={vm.save} />
-            <AppButton title={t('edit')} icon="✎" variant="secondary" onPress={() => vm.startEdit(vm.finalText)} />
+            <AppButton devId="review-save" title={t('savePhrase')} icon="☆" variant="secondary" onPress={vm.save} />
+            <AppButton devId="review-edit-final" title={t('edit')} icon="✎" variant="secondary" onPress={() => vm.startEdit(vm.finalText)} />
           </ButtonRow>
           {vm.canSendGuardian ? (
-            <AppButton title={t('sendGuardian')} icon="✉" variant="secondary" busy={vm.sending} onPress={vm.sendToGuardian} />
+            <AppButton devId="review-send-guardian" title={t('sendGuardian')} icon="✉" variant="secondary" busy={vm.sending} onPress={vm.sendToGuardian} />
           ) : null}
           <Notice text={vm.status?.text} tone={vm.status?.tone} />
           <ButtonRow>
-            <AppButton title={t('back')} icon="◀" variant="secondary" onPress={vm.backToChoices} />
-            <AppButton title={t('startOver')} icon="↺" variant="secondary" onPress={vm.startOver} />
+            <AppButton devId="review-back" title={t('back')} icon="◀" variant="secondary" onPress={vm.backToChoices} />
+            <AppButton devId="review-start-over" title={t('startOver')} icon="↺" variant="secondary" onPress={vm.startOver} />
           </ButtonRow>
         </>
       ) : null}

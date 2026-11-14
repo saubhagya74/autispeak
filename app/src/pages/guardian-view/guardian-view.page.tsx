@@ -15,6 +15,7 @@ export function GuardianViewPage() {
       <Notice text={vm.status?.text} tone={vm.status?.tone} />
       <Card title={t('enterCode')}>
         <TextInput
+          testID="guardian-code-input"
           value={vm.code}
           onChangeText={vm.setCode}
           placeholder={t('enterCodePlaceholder')}
@@ -26,6 +27,7 @@ export function GuardianViewPage() {
           onSubmitEditing={vm.load}
         />
         <AppButton
+          devId="guardian-load"
           title={vm.updates ? t('refresh') : t('viewUpdates')}
           icon={vm.updates ? '↻' : '▶'}
           busy={vm.busy}

@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { devSlug, devTouched, useDevControl } from '../../../core/dev/dev-registry';
 import { useStyles, useTheme } from '../../../core/theme';
 import { createStyles } from './app-button.styles';
 
@@ -19,13 +20,17 @@ export interface AppButtonProps {
   accessibilityLabel?: string;
   compact?: boolean;
   grow?: boolean;
+  /** Dev remote-control id (also the testID). Defaults to a slug of the title; pass one when the title is translated. */
+  devId?: string;
 }
 
 export function AppButton(props: AppButtonProps) {
-  const { title, onPress, icon, variant = 'primary', disabled, busy, hint, accessibilityLabel, compact, grow = true } = props;
+  const { title, onPress, icon, variant = 'primary', disabled, busy, hint, accessibilityLabel, compact, grow = true, devId } = props;
   const styles = useStyles(createStyles);
   const theme = useTheme();
   const inactive = disabled || busy;
+  const id = devId ?? devSlug(title);
+  useDevControl(id, { kind: 'button', label: title, onPress, disabled: !!inactive });
   const labelStyle = [styles.label, styles[`${variant}Label`]];
   return (
     <Pressable
@@ -33,7 +38,11 @@ export function AppButton(props: AppButtonProps) {
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityHint={hint}
       accessibilityState={{ disabled: !!inactive, busy: !!busy }}
-      onPress={onPress}
+      testID={id}
+      onPress={() => {
+        devTouched(id);
+        onPress();
+      }}
       disabled={inactive}
       style={({ pressed }) => [
         styles.base,

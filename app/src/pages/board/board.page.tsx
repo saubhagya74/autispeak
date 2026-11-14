@@ -20,7 +20,7 @@ export function BoardPage() {
           <Text style={styles.count}>{t('selectedCount', { count: vm.selectedCount })}</Text>
         </View>
         <MessageStrip items={vm.stripItems} onRemove={vm.removeAt} onMove={vm.move} onClear={vm.clear} />
-        <AppButton title={t('makeSentence')} icon="✎" hint={t('makeSentenceHint')} onPress={vm.makeSentence} disabled={!vm.canMakeSentence} />
+        <AppButton devId="make-sentence" title={t('makeSentence')} icon="✎" hint={t('makeSentenceHint')} onPress={vm.makeSentence} disabled={!vm.canMakeSentence} />
         <Notice text={vm.status?.text} tone={vm.status?.tone} />
       </View>
 
@@ -30,6 +30,7 @@ export function BoardPage() {
             ★ {t('cat_favorites')}
           </Text>
           <AppButton
+            devId="edit-favorites"
             title={vm.editingFavorites ? t('doneFavorites') : t('editFavorites')}
             variant="secondary"
             compact
@@ -45,6 +46,7 @@ export function BoardPage() {
             {vm.favorites.map((card) => (
               <PictogramCard
                 key={card.id}
+                devId={`fav-${card.id}`}
                 card={card}
                 label={vm.label(card)}
                 size={vm.favoriteSize}
@@ -60,6 +62,7 @@ export function BoardPage() {
 
         <View style={styles.searchRow}>
           <TextInput
+            testID="board-search"
             value={vm.query}
             onChangeText={vm.setQuery}
             placeholder={t('searchPlaceholder')}
@@ -68,7 +71,7 @@ export function BoardPage() {
             style={styles.search}
             returnKeyType="search"
           />
-          {vm.searching ? <AppButton title={t('clearSearch')} variant="secondary" compact grow={false} onPress={vm.clearQuery} /> : null}
+          {vm.searching ? <AppButton devId="clear-search" title={t('clearSearch')} variant="secondary" compact grow={false} onPress={vm.clearQuery} /> : null}
         </View>
 
         {vm.searching ? (
@@ -83,7 +86,7 @@ export function BoardPage() {
         {vm.showAddCardHint ? (
           <View style={styles.emptyCustom}>
             <Text style={styles.muted}>{t('noCards')}</Text>
-            <AppButton title={t('newCard')} icon="＋" variant="secondary" onPress={vm.openMyCards} />
+            <AppButton devId="new-card" title={t('newCard')} icon="＋" variant="secondary" onPress={vm.openMyCards} />
           </View>
         ) : null}
 
@@ -105,7 +108,7 @@ export function BoardPage() {
 
       <View style={styles.nav} accessibilityRole="menubar">
         {vm.menu.map((item) => (
-          <AppButton key={item.name} title={item.title} icon={item.icon} variant="secondary" compact onPress={item.open} />
+          <AppButton key={item.name} devId={`nav-${item.name}`} title={item.title} icon={item.icon} variant="secondary" compact onPress={item.open} />
         ))}
       </View>
     </SafeAreaView>

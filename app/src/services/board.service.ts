@@ -1,8 +1,10 @@
 import { BUILTIN_CARDS, CATEGORIES, DEFAULT_FAVORITES, type BoardCard, type CategoryId } from '../data/board';
+import { createLogger } from '../core/logger';
 import type { Language } from '../core/preferences';
 import { databaseService, db, localId } from './database.service';
 import { photoService } from './photo.service';
 
+const log = createLogger('board');
 const FAVORITES_KEY = 'favorites';
 
 interface CustomRow {
@@ -52,11 +54,13 @@ export const boardService = {
       row.photo_uri,
       row.created_at,
     );
+    log.info('custom card added', { id, category, labelLength: row.label.length });
     return toCard(row);
   },
 
   async removeCustomCard(card: BoardCard) {
     await (await db()).runAsync('DELETE FROM custom_cards WHERE id = ?', card.id);
+    log.info('custom card removed', { id: card.id });
     if (card.photoUri) photoService.remove(card.photoUri);
     const favorites = await this.favorites();
     if (favorites.includes(card.id)) await this.setFavorites(favorites.filter((id) => id !== card.id));
@@ -72,6 +76,7 @@ export const boardService = {
   },
 
   async setFavorites(ids: string[]) {
+    log.debug('favorites saved', { count: ids.length });
     await databaseService.setValue(FAVORITES_KEY, ids);
   },
 

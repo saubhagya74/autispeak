@@ -33,10 +33,11 @@ export function AboutPage() {
       <Card title={t('attributionTitle')}>
         <Text style={styles.body}>{t('attribution')}</Text>
         <ButtonRow>
-          <AppButton title={t('openArasaac')} icon="↗" variant="secondary" onPress={vm.openArasaac} />
-          <AppButton title={t('openLicense')} icon="↗" variant="secondary" onPress={vm.openLicense} />
+          <AppButton devId="open-arasaac" title={t('openArasaac')} icon="↗" variant="secondary" onPress={vm.openArasaac} />
+          <AppButton devId="open-license" title={t('openLicense')} icon="↗" variant="secondary" onPress={vm.openLicense} />
         </ButtonRow>
       </Card>
+      <AppButton devId="open-developer" title={t('openDeveloper')} icon="⌘" variant="quiet" onPress={vm.openDeveloper} />
       <Text style={styles.muted}>{vm.version}</Text>
     </Screen>
   );

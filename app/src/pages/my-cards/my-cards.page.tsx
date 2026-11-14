@@ -20,12 +20,13 @@ export function MyCardsPage() {
             <View style={[styles.preview, styles.previewEmpty]} />
           )}
           <View style={styles.photoButtons}>
-            <AppButton title={t('takePhoto')} icon="◉" variant="secondary" onPress={vm.takePhoto} />
-            <AppButton title={t('choosePhoto')} icon="▤" variant="secondary" onPress={vm.choosePhoto} />
+            <AppButton devId="take-photo" title={t('takePhoto')} icon="◉" variant="secondary" onPress={vm.takePhoto} />
+            <AppButton devId="choose-photo" title={t('choosePhoto')} icon="▤" variant="secondary" onPress={vm.choosePhoto} />
           </View>
         </View>
         <Text style={styles.label}>{t('cardLabel')}</Text>
         <TextInput
+          testID="card-label-input"
           value={vm.label}
           onChangeText={vm.setLabel}
           placeholder={t('cardLabelPlaceholder')}
@@ -34,8 +35,8 @@ export function MyCardsPage() {
           style={styles.input}
           maxLength={40}
         />
-        <OptionGroup title={t('cardCategory')} options={vm.categoryOptions} value={vm.category} onChange={vm.setCategory} />
-        <AppButton title={t('addCard')} icon="＋" busy={vm.busy} onPress={vm.add} />
+        <OptionGroup devId="card-category" title={t('cardCategory')} options={vm.categoryOptions} value={vm.category} onChange={vm.setCategory} />
+        <AppButton devId="add-card" title={t('addCard')} icon="＋" busy={vm.busy} onPress={vm.add} />
         <Notice text={vm.status?.text} tone={vm.status?.tone} />
       </Card>
 
@@ -49,7 +50,7 @@ export function MyCardsPage() {
             <Text style={styles.muted}>{vm.categoryName(card)}</Text>
           </View>
           <ButtonRow>
-            <AppButton title={t('delete')} icon="✕" variant="secondary" compact grow={false} onPress={() => vm.remove(card)} />
+            <AppButton devId={`delete-card-${card.id}`} title={t('delete')} icon="✕" variant="secondary" compact grow={false} onPress={() => vm.remove(card)} />
           </ButtonRow>
         </View>
       ))}

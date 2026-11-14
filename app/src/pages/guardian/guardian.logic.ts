@@ -3,10 +3,14 @@ import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
 import type { AppNavigation } from '../../app/app.menu';
+import { DevError, useDevPage } from '../../core/dev/dev-registry';
 import { useT } from '../../core/i18n';
+import { createLogger } from '../../core/logger';
 import { guardianService } from '../../services/guardian.service';
 import { useIsOnline } from '../../services/network.service';
 import { fail, info, ok, type Status } from '../../shared/status';
+
+const log = createLogger('guardian');
 
 export function useGuardianLogic() {
   const navigation = useNavigation<AppNavigation>();
@@ -19,12 +23,15 @@ export function useGuardianLogic() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      void guardianService.localCode().then((local) => active && setCode(local));
+      void guardianService
+        .localCode()
+        .then((local) => active && setCode(local))
+        .catch((error) => log.warn('local guardian code not read', error));
       if (online) {
         guardianService
           .refreshCode()
           .then((remote) => active && setCode(remote))
-          .catch(() => undefined);
+          .catch((error) => log.info('guardian code not refreshed', error));
       }
       return () => {
         active = false;
@@ -37,7 +44,8 @@ export function useGuardianLogic() {
     setStatus(null);
     try {
       setCode(await guardianService.createCode());
-    } catch {
+    } catch (error) {
+      log.warn('guardian code not created', { online, error });
       setStatus(fail(online ? t('somethingWrong') : t('needOnline')));
     } finally {
       setBusy(false);
@@ -56,7 +64,8 @@ export function useGuardianLogic() {
             await guardianService.revoke();
             setCode(null);
             setStatus(ok(t('revoked')));
-          } catch {
+          } catch (error) {
+            log.warn('guardian code not revoked', { online, error });
             setStatus(fail(online ? t('somethingWrong') : t('needOnline')));
           } finally {
             setBusy(false);
@@ -66,6 +75,29 @@ export function useGuardianLogic() {
     ]);
   };
 
+  const openGuardianView = () => navigation.navigate('GuardianView');
+
+  useDevPage('guardian', {
+    actions: {
+      create: {
+        description: 'Create a share code (needs internet)',
+        run: () => {
+          if (code) throw new DevError('A code already exists; revoke it first');
+          return create();
+        },
+      },
+      revoke: {
+        description: 'Opens the confirm alert; answer with ui.alert',
+        run: () => {
+          if (!code) throw new DevError('No code to revoke');
+          revoke();
+        },
+      },
+      openView: { run: openGuardianView },
+    },
+    getState: () => ({ code, linked: !!code, busy, online, status }),
+  });
+
   return {
     t,
     code,
@@ -73,7 +105,7 @@ export function useGuardianLogic() {
     online,
     create: () => void create(),
     revoke,
-    openGuardianView: () => navigation.navigate('GuardianView'),
+    openGuardianView,
     status: status ?? (online ? null : info(t('needOnline'))),
   };
 }

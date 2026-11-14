@@ -11,7 +11,8 @@ The user picks pictograms. AutiSpeak then helps turn **exactly what they chose**
 | --- | --- |
 | `app/` | Expo / React Native app, using the `rn-angular-template` architecture |
 | `backend/` | NestJS 12 API (ESM, SQLite), running on `carcam-vm` alongside CarCam |
-| `infra/` | Azure provisioning plus the Foundry agent instructions and schema |
+| `infra/` | Azure provisioning, Foundry agent instructions and schema, and the Azure APK build (`infra/android-build/`) |
+| `devtools/` | Local WebSocket proxy that drives the app remotely for testing |
 
 ## Architecture
 
@@ -80,6 +81,8 @@ The user picks pictograms. AutiSpeak then helps turn **exactly what they chose**
 | Availability test and alert | `autispeak-health` / `autispeak-down` → action group `autispeak-owner` | – |
 | Budget | `autispeak-monthly` ($20) | – |
 | Public IP | `autispeak-pip` → `autispeak-np.centralindia.cloudapp.azure.com` | CARCAM-RG |
+| Container registry | `autispeakacr20724` (Basic): Android builder image and APK artifacts | centralindia |
+| Build identity | `autispeak-build-id` (AcrPull + AcrPush) used by the ACI build container | centralindia |
 | VM | `carcam-vm` (shared with CarCam; Standard_B2als_v2; system-assigned managed identity) | CARCAM-RG |
 
 \* centralindia only offers provisioned (PTU) SKUs for these models.
@@ -119,6 +122,32 @@ FOUNDRY_PROJECT_ENDPOINT=... ./infra/create-agent.sh
 # app
 cd app && npm ci && npx expo start
 ```
+
+## Install (Android)
+Download `autispeak.apk` from the [latest release](https://github.com/saubhagya74/autispeak/releases/latest) and open it on the phone. You may need to allow installs from your browser or file manager.
+The APK supports `arm64-v8a` (phones) and `x86_64` (emulators).
+
+## Building the APK in Azure
+`infra/android-build/build-apk.sh [outdir]` builds a release APK without a local Android toolchain:
+1. `az acr build` packs the app source into an image based on `android-builder` (JDK 17, Node 24, Android SDK, oras).
+2. An Azure Container Instance (4 vCPU / 16 GB) runs `npm ci`, `expo prebuild`, and `gradlew assembleRelease`, then signs and verifies the APK.
+3. The container pushes the APK and build log to ACR as an OCI artifact (`autispeak-apk:<id>`), using its managed identity.
+4. The script pulls the artifact into `<outdir>/<id>/` and deletes the container.
+
+A subscription policy blocks shared-key and public Storage access, which is why artifacts go through ACR instead of Blob Storage.
+Release signing reads `SIGNING_DIR` (default `~/Documents/project/autispeak-signing`: `autispeak-release.keystore` + `credentials.env`). The keystore is never committed. Without it, the build is debug-signed.
+
+## Dev control (remote testing)
+In development, every page registers its actions in a central dispatcher (`app/src/core/dev/dev-registry.ts`), so the app can be driven entirely over a WebSocket. This avoids screenshot-driven testing.
+```bash
+node devtools/server.mjs                     # ws://<host>:8787/ws + HTTP API
+# In the app: Settings → Developer tools → Connect (emulator default ws://10.0.2.2:8787/ws)
+node devtools/cli.mjs dev.list               # every action and control
+node devtools/cli.mjs board.addCard '{"id":"water"}'
+node devtools/cli.mjs board.makeSentence && node devtools/cli.mjs dev.state
+node devtools/cli.mjs dev.record '{"on":true}'   # trace logs, UI events and navigation
+```
+See `devtools/README.md` for the full action list.
 
 ## Credits
 Pictograms are from **ARASAAC** (https://arasaac.org). Author: Sergio Palao. Property of the Government of Aragón (Spain). They are licensed **CC BY-NC-SA 4.0**, so AutiSpeak is non-commercial.

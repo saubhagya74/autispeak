@@ -1,0 +1,826 @@
+[
+ {
+  "id": "i",
+  "category": "quick",
+  "kind": "pronoun",
+  "en": "I",
+  "ne": "म",
+  "keyword": "I"
+ },
+ {
+  "id": "you",
+  "category": "quick",
+  "kind": "pronoun",
+  "en": "you",
+  "ne": "तपाईं",
+  "keyword": "you"
+ },
+ {
+  "id": "want",
+  "category": "quick",
+  "kind": "lead",
+  "en": "want",
+  "ne": "चाहन्छु",
+  "keyword": "want"
+ },
+ {
+  "id": "need",
+  "category": "quick",
+  "kind": "lead",
+  "en": "need",
+  "ne": "चाहिन्छ",
+  "keyword": "need"
+ },
+ {
+  "id": "more",
+  "category": "quick",
+  "kind": "word",
+  "en": "more",
+  "ne": "थप",
+  "keyword": "more"
+ },
+ {
+  "id": "yes",
+  "category": "quick",
+  "kind": "phrase",
+  "en": "yes",
+  "ne": "हो",
+  "keyword": "yes"
+ },
+ {
+  "id": "no",
+  "category": "quick",
+  "kind": "phrase",
+  "en": "no",
+  "ne": "होइन",
+  "keyword": "no"
+ },
+ {
+  "id": "help",
+  "category": "quick",
+  "kind": "phrase",
+  "en": "help",
+  "ne": "मद्दत",
+  "keyword": "help"
+ },
+ {
+  "id": "finished",
+  "category": "quick",
+  "kind": "phrase",
+  "en": "finished",
+  "ne": "सकियो",
+  "keyword": "finished"
+ },
+ {
+  "id": "please",
+  "category": "quick",
+  "kind": "word",
+  "en": "please",
+  "ne": "कृपया",
+  "keyword": "please"
+ },
+ {
+  "id": "thank_you",
+  "category": "quick",
+  "kind": "phrase",
+  "en": "thank you",
+  "ne": "धन्यवाद",
+  "keyword": "thank you"
+ },
+ {
+  "id": "wait",
+  "category": "quick",
+  "kind": "phrase",
+  "en": "wait",
+  "ne": "पर्खनुहोस्",
+  "keyword": "wait"
+ },
+ {
+  "id": "water",
+  "category": "needs",
+  "kind": "noun",
+  "en": "water",
+  "ne": "पानी",
+  "keyword": "water"
+ },
+ {
+  "id": "food",
+  "category": "needs",
+  "kind": "noun",
+  "en": "food",
+  "ne": "खाना",
+  "keyword": "food"
+ },
+ {
+  "id": "drink",
+  "category": "needs",
+  "kind": "noun",
+  "en": "a drink",
+  "ne": "पिउने कुरा",
+  "keyword": "drink"
+ },
+ {
+  "id": "toilet",
+  "category": "needs",
+  "kind": "noun",
+  "en": "toilet",
+  "ne": "शौचालय",
+  "keyword": "toilet"
+ },
+ {
+  "id": "sleep",
+  "category": "needs",
+  "kind": "noun",
+  "en": "sleep",
+  "ne": "निद्रा",
+  "keyword": "sleep"
+ },
+ {
+  "id": "rest",
+  "category": "needs",
+  "kind": "noun",
+  "en": "rest",
+  "ne": "आराम",
+  "keyword": "rest"
+ },
+ {
+  "id": "medicine",
+  "category": "needs",
+  "kind": "noun",
+  "en": "medicine",
+  "ne": "औषधि",
+  "keyword": "medicine"
+ },
+ {
+  "id": "hurts",
+  "category": "needs",
+  "kind": "phrase",
+  "en": "it hurts",
+  "ne": "दुख्यो",
+  "keyword": "pain|hurt"
+ },
+ {
+  "id": "cold",
+  "category": "needs",
+  "kind": "phrase",
+  "en": "I am cold",
+  "ne": "मलाई जाडो भयो",
+  "keyword": "cold"
+ },
+ {
+  "id": "hot",
+  "category": "needs",
+  "kind": "phrase",
+  "en": "I am hot",
+  "ne": "मलाई गर्मी भयो",
+  "keyword": "hot"
+ },
+ {
+  "id": "wash_hands",
+  "category": "needs",
+  "kind": "verb",
+  "en": "wash hands",
+  "ne": "हात धुने",
+  "keyword": "handwashing"
+ },
+ {
+  "id": "clothes",
+  "category": "needs",
+  "kind": "noun",
+  "en": "clothes",
+  "ne": "लुगा",
+  "keyword": "clothes"
+ },
+ {
+  "id": "happy",
+  "category": "feelings",
+  "kind": "feeling",
+  "en": "happy",
+  "ne": "खुसी",
+  "keyword": "happy"
+ },
+ {
+  "id": "sad",
+  "category": "feelings",
+  "kind": "feeling",
+  "en": "sad",
+  "ne": "दुःखी",
+  "keyword": "sad"
+ },
+ {
+  "id": "angry",
+  "category": "feelings",
+  "kind": "feeling",
+  "en": "angry",
+  "ne": "रिसाएको",
+  "keyword": "angry"
+ },
+ {
+  "id": "scared",
+  "category": "feelings",
+  "kind": "feeling",
+  "en": "scared",
+  "ne": "डराएको",
+  "keyword": "scared"
+ },
+ {
+  "id": "tired",
+  "category": "feelings",
+  "kind": "feeling",
+  "en": "tired",
+  "ne": "थाकेको",
+  "keyword": "tired"
+ },
+ {
+  "id": "calm",
+  "category": "feelings",
+  "kind": "feeling",
+  "en": "calm",
+  "ne": "शान्त",
+  "keyword": "calm"
+ },
+ {
+  "id": "worried",
+  "category": "feelings",
+  "kind": "feeling",
+  "en": "worried",
+  "ne": "चिन्तित",
+  "keyword": "worried"
+ },
+ {
+  "id": "excited",
+  "category": "feelings",
+  "kind": "feeling",
+  "en": "excited",
+  "ne": "उत्साहित",
+  "keyword": "excited"
+ },
+ {
+  "id": "confused",
+  "category": "feelings",
+  "kind": "feeling",
+  "en": "confused",
+  "ne": "अलमलमा",
+  "keyword": "confused"
+ },
+ {
+  "id": "frustrated",
+  "category": "feelings",
+  "kind": "feeling",
+  "en": "frustrated",
+  "ne": "झर्किएको",
+  "keyword": "annoyed"
+ },
+ {
+  "id": "sick",
+  "category": "feelings",
+  "kind": "feeling",
+  "en": "sick",
+  "ne": "बिरामी",
+  "keyword": "sick"
+ },
+ {
+  "id": "bored",
+  "category": "feelings",
+  "kind": "feeling",
+  "en": "bored",
+  "ne": "दिक्क",
+  "keyword": "bored"
+ },
+ {
+  "id": "too_loud",
+  "category": "sensory",
+  "kind": "phrase",
+  "en": "too loud",
+  "ne": "धेरै चर्को आवाज भयो",
+  "keyword": "noisy|noise"
+ },
+ {
+  "id": "too_bright",
+  "category": "sensory",
+  "kind": "phrase",
+  "en": "too bright",
+  "ne": "धेरै उज्यालो भयो",
+  "keyword": "dazzle|glare"
+ },
+ {
+  "id": "too_crowded",
+  "category": "sensory",
+  "kind": "phrase",
+  "en": "too many people",
+  "ne": "धेरै मान्छे भए",
+  "keyword": "crowd"
+ },
+ {
+  "id": "bad_smell",
+  "category": "sensory",
+  "kind": "phrase",
+  "en": "bad smell",
+  "ne": "नमिठो गन्ध आयो",
+  "keyword": "smell"
+ },
+ {
+  "id": "need_break",
+  "category": "sensory",
+  "kind": "phrase",
+  "en": "I need a break",
+  "ne": "मलाई विश्राम चाहियो",
+  "keyword": "rest"
+ },
+ {
+  "id": "quiet_place",
+  "category": "sensory",
+  "kind": "noun",
+  "en": "a quiet place",
+  "ne": "शान्त ठाउँ",
+  "keyword": "quiet|silence"
+ },
+ {
+  "id": "headphones",
+  "category": "sensory",
+  "kind": "noun",
+  "en": "headphones",
+  "ne": "हेडफोन",
+  "keyword": "headphones"
+ },
+ {
+  "id": "dim_lights",
+  "category": "sensory",
+  "kind": "phrase",
+  "en": "lights lower please",
+  "ne": "कृपया बत्ती मधुरो गर्नुहोस्",
+  "keyword": "turn off the light|lamp"
+ },
+ {
+  "id": "uncomfortable",
+  "category": "sensory",
+  "kind": "feeling",
+  "en": "uncomfortable",
+  "ne": "असहज",
+  "keyword": "uncomfortable"
+ },
+ {
+  "id": "overwhelmed",
+  "category": "sensory",
+  "kind": "phrase",
+  "en": "it is too much",
+  "ne": "धेरै भयो",
+  "keyword": "too much"
+ },
+ {
+  "id": "blanket",
+  "category": "sensory",
+  "kind": "noun",
+  "en": "blanket",
+  "ne": "कम्बल",
+  "keyword": "blanket"
+ },
+ {
+  "id": "help_me",
+  "category": "requests",
+  "kind": "phrase",
+  "en": "help me",
+  "ne": "मलाई मद्दत गर्नुहोस्",
+  "keyword": "help"
+ },
+ {
+  "id": "give_me",
+  "category": "requests",
+  "kind": "lead",
+  "en": "give me",
+  "ne": "मलाई दिनुहोस्",
+  "keyword": "give"
+ },
+ {
+  "id": "show_me",
+  "category": "requests",
+  "kind": "lead",
+  "en": "show me",
+  "ne": "मलाई देखाउनुहोस्",
+  "keyword": "show"
+ },
+ {
+  "id": "open",
+  "category": "requests",
+  "kind": "phrase",
+  "en": "open it please",
+  "ne": "कृपया खोलिदिनुहोस्",
+  "keyword": "open"
+ },
+ {
+  "id": "turn_off",
+  "category": "requests",
+  "kind": "phrase",
+  "en": "turn it off please",
+  "ne": "कृपया बन्द गरिदिनुहोस्",
+  "keyword": "turn off"
+ },
+ {
+  "id": "again",
+  "category": "requests",
+  "kind": "word",
+  "en": "again",
+  "ne": "फेरि",
+  "keyword": "again"
+ },
+ {
+  "id": "slower",
+  "category": "requests",
+  "kind": "phrase",
+  "en": "slower please",
+  "ne": "कृपया बिस्तारै",
+  "keyword": "slow"
+ },
+ {
+  "id": "write_it",
+  "category": "requests",
+  "kind": "phrase",
+  "en": "please write it down",
+  "ne": "कृपया लेखिदिनुहोस्",
+  "keyword": "write"
+ },
+ {
+  "id": "my_turn",
+  "category": "requests",
+  "kind": "phrase",
+  "en": "my turn",
+  "ne": "मेरो पालो",
+  "keyword": "my turn"
+ },
+ {
+  "id": "go_out",
+  "category": "requests",
+  "kind": "verb",
+  "en": "go outside",
+  "ne": "बाहिर जाने",
+  "keyword": "go out"
+ },
+ {
+  "id": "go_home",
+  "category": "requests",
+  "kind": "verb",
+  "en": "go home",
+  "ne": "घर जाने",
+  "keyword": "house"
+ },
+ {
+  "id": "hug",
+  "category": "requests",
+  "kind": "noun",
+  "en": "a hug",
+  "ne": "अँगालो",
+  "keyword": "hug"
+ },
+ {
+  "id": "play",
+  "category": "activities",
+  "kind": "verb",
+  "en": "play",
+  "ne": "खेल्ने",
+  "keyword": "play"
+ },
+ {
+  "id": "read",
+  "category": "activities",
+  "kind": "verb",
+  "en": "read",
+  "ne": "पढ्ने",
+  "keyword": "read"
+ },
+ {
+  "id": "draw",
+  "category": "activities",
+  "kind": "verb",
+  "en": "draw",
+  "ne": "चित्र कोर्ने",
+  "keyword": "draw"
+ },
+ {
+  "id": "music",
+  "category": "activities",
+  "kind": "noun",
+  "en": "music",
+  "ne": "संगीत",
+  "keyword": "music"
+ },
+ {
+  "id": "tv",
+  "category": "activities",
+  "kind": "noun",
+  "en": "TV",
+  "ne": "टिभी",
+  "keyword": "television"
+ },
+ {
+  "id": "phone",
+  "category": "activities",
+  "kind": "noun",
+  "en": "phone",
+  "ne": "फोन",
+  "keyword": "mobile phone"
+ },
+ {
+  "id": "walk",
+  "category": "activities",
+  "kind": "verb",
+  "en": "walk",
+  "ne": "हिँड्ने",
+  "keyword": "walk"
+ },
+ {
+  "id": "swim",
+  "category": "activities",
+  "kind": "verb",
+  "en": "swim",
+  "ne": "पौडी खेल्ने",
+  "keyword": "swim"
+ },
+ {
+  "id": "video_game",
+  "category": "activities",
+  "kind": "noun",
+  "en": "video game",
+  "ne": "भिडियो गेम",
+  "keyword": "video game"
+ },
+ {
+  "id": "cook",
+  "category": "activities",
+  "kind": "verb",
+  "en": "cook",
+  "ne": "खाना पकाउने",
+  "keyword": "cook"
+ },
+ {
+  "id": "puzzle",
+  "category": "activities",
+  "kind": "noun",
+  "en": "puzzle",
+  "ne": "पजल",
+  "keyword": "puzzle"
+ },
+ {
+  "id": "dance",
+  "category": "activities",
+  "kind": "verb",
+  "en": "dance",
+  "ne": "नाच्ने",
+  "keyword": "dance"
+ },
+ {
+  "id": "mother",
+  "category": "people",
+  "kind": "noun",
+  "en": "mum",
+  "ne": "आमा",
+  "keyword": "mother"
+ },
+ {
+  "id": "father",
+  "category": "people",
+  "kind": "noun",
+  "en": "dad",
+  "ne": "बुबा",
+  "keyword": "father"
+ },
+ {
+  "id": "brother",
+  "category": "people",
+  "kind": "noun",
+  "en": "brother",
+  "ne": "दाइभाइ",
+  "keyword": "brother"
+ },
+ {
+  "id": "sister",
+  "category": "people",
+  "kind": "noun",
+  "en": "sister",
+  "ne": "दिदीबहिनी",
+  "keyword": "sister"
+ },
+ {
+  "id": "grandmother",
+  "category": "people",
+  "kind": "noun",
+  "en": "grandma",
+  "ne": "हजुरआमा",
+  "keyword": "grandmother"
+ },
+ {
+  "id": "grandfather",
+  "category": "people",
+  "kind": "noun",
+  "en": "grandpa",
+  "ne": "हजुरबुबा",
+  "keyword": "grandfather"
+ },
+ {
+  "id": "teacher",
+  "category": "people",
+  "kind": "noun",
+  "en": "teacher",
+  "ne": "शिक्षक",
+  "keyword": "teacher"
+ },
+ {
+  "id": "friend",
+  "category": "people",
+  "kind": "noun",
+  "en": "friend",
+  "ne": "साथी",
+  "keyword": "friend"
+ },
+ {
+  "id": "doctor",
+  "category": "people",
+  "kind": "noun",
+  "en": "doctor",
+  "ne": "डाक्टर",
+  "keyword": "doctor"
+ },
+ {
+  "id": "family",
+  "category": "people",
+  "kind": "noun",
+  "en": "family",
+  "ne": "परिवार",
+  "keyword": "family"
+ },
+ {
+  "id": "home",
+  "category": "places",
+  "kind": "noun",
+  "en": "home",
+  "ne": "घर",
+  "keyword": "house"
+ },
+ {
+  "id": "school",
+  "category": "places",
+  "kind": "noun",
+  "en": "school",
+  "ne": "विद्यालय",
+  "keyword": "school"
+ },
+ {
+  "id": "outside",
+  "category": "places",
+  "kind": "noun",
+  "en": "outside",
+  "ne": "बाहिर",
+  "keyword": "outside"
+ },
+ {
+  "id": "park",
+  "category": "places",
+  "kind": "noun",
+  "en": "park",
+  "ne": "पार्क",
+  "keyword": "park"
+ },
+ {
+  "id": "shop",
+  "category": "places",
+  "kind": "noun",
+  "en": "shop",
+  "ne": "पसल",
+  "keyword": "shop"
+ },
+ {
+  "id": "hospital",
+  "category": "places",
+  "kind": "noun",
+  "en": "hospital",
+  "ne": "अस्पताल",
+  "keyword": "hospital"
+ },
+ {
+  "id": "bedroom",
+  "category": "places",
+  "kind": "noun",
+  "en": "bedroom",
+  "ne": "सुत्ने कोठा",
+  "keyword": "bedroom"
+ },
+ {
+  "id": "kitchen",
+  "category": "places",
+  "kind": "noun",
+  "en": "kitchen",
+  "ne": "भान्सा",
+  "keyword": "kitchen"
+ },
+ {
+  "id": "car",
+  "category": "places",
+  "kind": "noun",
+  "en": "car",
+  "ne": "गाडी",
+  "keyword": "car"
+ },
+ {
+  "id": "bus",
+  "category": "places",
+  "kind": "noun",
+  "en": "bus",
+  "ne": "बस",
+  "keyword": "bus"
+ },
+ {
+  "id": "garden",
+  "category": "places",
+  "kind": "noun",
+  "en": "garden",
+  "ne": "बगैँचा",
+  "keyword": "garden"
+ },
+ {
+  "id": "temple",
+  "category": "places",
+  "kind": "noun",
+  "en": "temple",
+  "ne": "मन्दिर",
+  "keyword": "temple"
+ },
+ {
+  "id": "stop",
+  "category": "boundaries",
+  "kind": "phrase",
+  "en": "stop",
+  "ne": "रोक्नुहोस्",
+  "keyword": "stop"
+ },
+ {
+  "id": "no_thanks",
+  "category": "boundaries",
+  "kind": "phrase",
+  "en": "no, thank you",
+  "ne": "पर्दैन, धन्यवाद",
+  "keyword": "no"
+ },
+ {
+  "id": "space",
+  "category": "boundaries",
+  "kind": "phrase",
+  "en": "space please",
+  "ne": "कृपया मलाई ठाउँ दिनुहोस्",
+  "keyword": "keep the safety distance|safety distance"
+ },
+ {
+  "id": "dont_touch",
+  "category": "boundaries",
+  "kind": "phrase",
+  "en": "don't touch me",
+  "ne": "मलाई नछुनुहोस्",
+  "keyword": "forbid"
+ },
+ {
+  "id": "alone",
+  "category": "boundaries",
+  "kind": "phrase",
+  "en": "I want to be alone",
+  "ne": "म एक्लै बस्न चाहन्छु",
+  "keyword": "alone"
+ },
+ {
+  "id": "not_now",
+  "category": "boundaries",
+  "kind": "phrase",
+  "en": "not now",
+  "ne": "अहिले होइन",
+  "keyword": "later|after"
+ },
+ {
+  "id": "too_fast",
+  "category": "boundaries",
+  "kind": "phrase",
+  "en": "too fast",
+  "ne": "धेरै छिटो भयो",
+  "keyword": "fast"
+ },
+ {
+  "id": "need_time",
+  "category": "boundaries",
+  "kind": "phrase",
+  "en": "I need more time",
+  "ne": "मलाई अझै समय चाहियो",
+  "keyword": "time"
+ },
+ {
+  "id": "quieter",
+  "category": "boundaries",
+  "kind": "phrase",
+  "en": "quieter please",
+  "ne": "कृपया बिस्तारै बोल्नुहोस्",
+  "keyword": "whisper"
+ },
+ {
+  "id": "dont_like",
+  "category": "boundaries",
+  "kind": "phrase",
+  "en": "I don't like it",
+  "ne": "मलाई यो मन परेन",
+  "keyword": "dislike"
+ }
+]

@@ -71,7 +71,7 @@ test('input validation rejects bad payloads', async () => {
 });
 
 test('profile, phrases, guardian and delete-me flow', async () => {
-  const p = await request(server).put('/api/profile').set(auth()).send({ style: 'short', theme: 'calm-dark' }).expect(200);
+  const p = await request(server).put('/api/profile').set(auth()).send({ style: 'short', theme: 'calmDark', textScale: 1.25, speechRate: 0.85 }).expect(200);
   assert.equal(p.body.style, 'short');
   assert.equal(p.body.aiEnabled, true);
 

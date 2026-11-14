@@ -1,0 +1,61 @@
+import { StyleSheet } from 'react-native';
+
+import type { Theme } from '../../../core/theme';
+
+export const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    strip: {
+      backgroundColor: t.colors.surface,
+      borderRadius: t.radius.lg,
+      borderWidth: 2,
+      borderColor: t.colors.border,
+      padding: t.spacing.sm,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.spacing.sm,
+      minHeight: 120,
+    },
+    empty: { flex: 1, color: t.colors.muted, fontSize: t.font.body, textAlign: 'center', paddingVertical: t.spacing.lg },
+    row: { gap: t.spacing.sm, alignItems: 'flex-start', paddingRight: t.spacing.sm },
+    item: { alignItems: 'center', gap: t.spacing.xs },
+    chip: {
+      minWidth: t.touch,
+      minHeight: t.touch,
+      width: 104,
+      borderRadius: t.radius.md,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      backgroundColor: t.colors.surfaceAlt,
+      alignItems: 'center',
+      padding: t.spacing.xs,
+      gap: 2,
+    },
+    chipLabel: { color: t.colors.text, fontSize: t.font.small, fontWeight: '700', textAlign: 'center' },
+    remove: { position: 'absolute', top: 2, right: 4, color: t.colors.muted, fontSize: 12 },
+    moves: { flexDirection: 'row', gap: t.spacing.xs },
+    move: {
+      width: 52,
+      height: 44,
+      borderRadius: t.radius.sm,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      backgroundColor: t.colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    hidden: { opacity: 0.25 },
+    moveText: { color: t.colors.text, fontSize: 14 },
+    clear: {
+      minHeight: t.touch,
+      minWidth: t.touch,
+      maxWidth: 96,
+      borderRadius: t.radius.md,
+      borderWidth: 2,
+      borderColor: t.colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: t.spacing.sm,
+    },
+    clearText: { color: t.colors.text, fontSize: t.font.small, fontWeight: '700', textAlign: 'center' },
+    pressed: { opacity: 0.75 },
+  });

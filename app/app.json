@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "AutiSpeak",
+    "slug": "autispeak",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.saubhagya.autispeak",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Allow AutiSpeak to take a photo for a custom picture card."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F6F4EF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.saubhagya.autispeak"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow AutiSpeak to choose a photo for a custom picture card.",
+          "cameraPermission": "Allow AutiSpeak to take a photo for a custom picture card.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ],
+      "expo-sqlite",
+      "expo-secure-store",
+      "expo-asset"
+    ],
+    "backgroundColor": "#F6F4EF",
+    "scheme": "autispeak"
+  }
+}

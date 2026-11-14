@@ -1,0 +1,10 @@
+{
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "*.page.tsx": "${capture}.logic.ts, ${capture}.styles.ts",
+    "*.component.tsx": "${capture}.styles.ts, ${capture}.logic.ts"
+  },
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "editor.formatOnSave": true
+}

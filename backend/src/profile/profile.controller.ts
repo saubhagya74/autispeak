@@ -10,7 +10,7 @@ export const DEFAULT_PROFILE = {
   voice: 'en-US-AvaNeural',
   displayMode: 'speak',
   textScale: 1,
-  theme: 'calm-light',
+  theme: 'calmLight',
   reduceMotion: true,
   aiEnabled: true,
 };
@@ -22,7 +22,7 @@ class ProfileDto {
   @IsOptional() @IsString() @MaxLength(60) voice?: string;
   @IsOptional() @IsIn(['speak', 'show']) displayMode?: string;
   @IsOptional() @IsNumber() @Min(0.8) @Max(2) textScale?: number;
-  @IsOptional() @IsIn(['calm-light', 'calm-dark', 'high-contrast']) theme?: string;
+  @IsOptional() @IsIn(['calmLight', 'calmDark', 'highContrast', 'calm-light', 'calm-dark', 'high-contrast']) theme?: string;
   @IsOptional() @IsBoolean() reduceMotion?: boolean;
   @IsOptional() @IsBoolean() aiEnabled?: boolean;
 }

@@ -300,19 +300,20 @@ function pageActions(): { name: string; page: string; spec: DevActionSpec }[] {
   return out;
 }
 
-function findControl(id: string, index = 0): DevControlSpec {
+function findControl(id: string, index?: number): DevControlSpec {
   const list = controls.get(id);
   if (!list?.length) {
     const close = [...controls.keys()].filter((key) => key.includes(id) || id.includes(key)).slice(0, 15);
     throw new DevError(`No control "${id}" is mounted.${close.length ? ` Similar: ${close.join(', ')}` : ' Use dev.list to see controls.'}`);
   }
-  const entry = list[index] ?? list[list.length - 1];
+  // Without an index, take the newest mount: it belongs to the screen on top of the stack.
+  const entry = (index === undefined ? undefined : list[index]) ?? list[list.length - 1];
   return entry.get();
 }
 
 function listControls() {
   return [...controls.entries()].map(([id, list]) => {
-    const spec = list[0].get();
+    const spec = list[list.length - 1].get();
     return {
       id,
       kind: spec.kind,
@@ -330,8 +331,9 @@ function currentRoute() {
 
 function pageStates() {
   const states: Record<string, unknown> = {};
-  for (const { name, get } of pages.values()) {
-    const key = name in states ? `${name}#${Object.keys(states).filter((k) => k.startsWith(name)).length + 1}` : name;
+  // Newest first, so the plain key is the instance on top of the stack and older ones get #2, #3...
+  for (const { name, get } of [...pages.values()].reverse()) {
+    const key = name in states ? `${name}#${Object.keys(states).filter((k) => k === name || k.startsWith(`${name}#`)).length + 1}` : name;
     try {
       states[key] = get().getState?.() ?? null;
     } catch (error) {
@@ -359,7 +361,7 @@ async function waitFor(args: DevArgs) {
 
 async function press(args: DevArgs, mode: 'press' | 'longPress') {
   const id = arg.str(args, 'id');
-  const control = findControl(id, arg.num(args, 'index', 0));
+  const control = findControl(id, typeof args.index === 'number' ? args.index : undefined);
   if (control.disabled) throw new DevError(`Control "${id}" is disabled`);
   const handler = mode === 'press' ? control.onPress : control.onLongPress;
   if (!handler) throw new DevError(`Control "${id}" (${control.kind}) has no ${mode} handler`);
@@ -371,7 +373,7 @@ async function press(args: DevArgs, mode: 'press' | 'longPress') {
 function input(args: DevArgs) {
   const id = arg.str(args, 'id');
   const text = arg.str(args, 'text');
-  const control = findControl(id, arg.num(args, 'index', 0));
+  const control = findControl(id, typeof args.index === 'number' ? args.index : undefined);
   if (!control.onChangeText) throw new DevError(`Control "${id}" (${control.kind}) is not a text input`);
   if (control.disabled) throw new DevError(`Control "${id}" is disabled`);
   devEvent('ui', { action: 'input', id, length: text.length, source: 'dev' });

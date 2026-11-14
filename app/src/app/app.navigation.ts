@@ -1,4 +1,4 @@
-import { createNavigationContainerRef } from '@react-navigation/native';
+import { createNavigationContainerRef, StackActions } from '@react-navigation/native';
 
 import { devRouteChanged, registerNavigator } from '../core/dev/dev-registry';
 import type { RootStackParamList } from './app.menu';
@@ -30,7 +30,12 @@ registerNavigator({
   navigate: (route, params) => {
     if (!navigationRef.isReady()) throw new Error('Navigation is not ready');
     // Route names are validated by the registry; params are whatever the agent sent.
-    (navigationRef.navigate as (name: string, params?: unknown) => void)(route, params);
+    // React Navigation 7's navigate() pushes a duplicate screen, so return to one already in the stack.
+    if (navigationRef.getRootState()?.routes.some((r) => r.name === route)) {
+      navigationRef.dispatch(StackActions.popTo(route, params as object | undefined));
+    } else {
+      (navigationRef.navigate as (name: string, params?: unknown) => void)(route, params);
+    }
   },
   back: () => {
     if (!navigationRef.isReady() || !navigationRef.canGoBack()) return false;

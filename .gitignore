@@ -4,3 +4,4 @@ node_modules/
 .env
 devtools/node_modules/
 devtools/logs/
+dist/

@@ -137,6 +137,10 @@ export function buildSimpleSentence(selections: Selection[], language: Language)
   };
   for (const item of selections) {
     if (item.kind === 'phrase') {
+      // "I" + "I need a break" should not become "I. I need a break."
+      const firstWord = item.label.trim().split(/\s+/)[0]?.toLowerCase();
+      const last = clause[clause.length - 1];
+      if (clause.length === 1 && last.kind === 'pronoun' && last.label.trim().toLowerCase() === firstWord) clause = [];
       flush();
       sentences.push(language === 'ne' ? endSentence(item.label, '।') : endSentence(capitalise(item.label.trim()), '.'));
     } else {

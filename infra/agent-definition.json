@@ -1,0 +1,46 @@
+{
+  "definition": {
+    "kind": "prompt",
+    "model": "gpt-4.1-mini",
+    "instructions": "(loaded from agent-instructions.md by create-agent.sh)",
+    "temperature": 0.2,
+    "text": {
+      "format": {
+        "type": "json_schema",
+        "name": "autispeak_message",
+        "schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "suggested_message",
+            "alternative_message",
+            "source_selections",
+            "clarification_required",
+            "clarification_question"
+          ],
+          "properties": {
+            "suggested_message": {
+              "type": "string"
+            },
+            "alternative_message": {
+              "type": "string"
+            },
+            "source_selections": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "clarification_required": {
+              "type": "boolean"
+            },
+            "clarification_question": {
+              "type": "string"
+            }
+          }
+        },
+        "strict": true
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+# AutiSpeak only. CarCam (carsrv) owns :80/:443 on the primary IP; traffic to the
+# AutiSpeak IP (10.0.0.10) is redirected by autispeak-net.service to 8080/8443.
+{
+	http_port 8080
+	https_port 8443
+	auto_https disable_redirects
+}
+
+http://autispeak-np.centralindia.cloudapp.azure.com {
+	redir https://{host}{uri} permanent
+}
+
+autispeak-np.centralindia.cloudapp.azure.com {
+	encode gzip
+	header -Server
+	reverse_proxy 127.0.0.1:3000
+}

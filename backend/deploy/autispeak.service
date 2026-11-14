@@ -1,0 +1,24 @@
+[Unit]
+Description=AutiSpeak API (NestJS)
+After=network-online.target autispeak-net.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=autispeak
+Group=autispeak
+WorkingDirectory=/opt/autispeak/backend
+EnvironmentFile=/etc/autispeak.env
+ExecStart=/usr/bin/node dist/main.js
+Restart=always
+RestartSec=3
+MemoryMax=512M
+StateDirectory=autispeak
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/autispeak
+
+[Install]
+WantedBy=multi-user.target

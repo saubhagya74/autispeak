@@ -1,0 +1,12 @@
+[Unit]
+Description=AutiSpeak secondary IP + port redirect (80/443 on 10.0.0.10 -> Caddy 8080/8443)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/autispeak-net.sh
+
+[Install]
+WantedBy=multi-user.target

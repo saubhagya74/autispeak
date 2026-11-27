@@ -20,6 +20,7 @@ export interface AppConfig {
   dailyTtsLimitPerDevice: number;
   dailyAiLimitGlobal: number;
   maxOutputTokens: number;
+  aiReasoningEffort: string;
   aiTimeoutMs: number;
   logLevel: 'debug' | 'info' | 'warn' | 'error';
 }
@@ -57,6 +58,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     dailyTtsLimitPerDevice: num(env.DAILY_TTS_LIMIT, 200),
     dailyAiLimitGlobal: num(env.GLOBAL_DAILY_AI_LIMIT, 3000),
     maxOutputTokens: num(env.MAX_OUTPUT_TOKENS, 300),
+    aiReasoningEffort: env.AI_REASONING_EFFORT ?? 'low',
     aiTimeoutMs: num(env.AI_TIMEOUT_MS, 8000),
     logLevel: (['debug', 'info', 'warn', 'error'].includes(level) ? level : 'info') as AppConfig['logLevel'],
   };

@@ -30,8 +30,9 @@ export class AiClient {
   }
 
   async generate(selections: string[], style: Style, language: Language): Promise<AiCallResult> {
-    const { aiBaseUrl, aiApiKey, aiModel, maxOutputTokens, aiTimeoutMs } = this.config;
-    // Reasoning-family models (o*, gpt-5*) only accept max_completion_tokens and default temperature.
+    const { aiBaseUrl, aiApiKey, aiModel, maxOutputTokens, aiTimeoutMs, aiReasoningEffort } = this.config;
+    // Reasoning-family models (o*, gpt-5*) only accept max_completion_tokens and default temperature;
+    // low reasoning effort keeps replies inside the app's 8 s timeout.
     const reasoning = /^(o\d|gpt-5)/.test(aiModel);
     const res = await fetch(`${aiBaseUrl}/chat/completions`, {
       method: 'POST',
@@ -43,7 +44,9 @@ export class AiClient {
           { role: 'user', content: JSON.stringify({ selections, style, language }) },
         ],
         response_format: { type: 'json_schema', json_schema: { name: 'autispeak_message', strict: true, schema: MESSAGE_SCHEMA } },
-        ...(reasoning ? { max_completion_tokens: maxOutputTokens * 4 } : { max_tokens: maxOutputTokens, temperature: 0.2 }),
+        ...(reasoning
+          ? { max_completion_tokens: maxOutputTokens * 4, ...(aiReasoningEffort ? { reasoning_effort: aiReasoningEffort } : {}) }
+          : { max_tokens: maxOutputTokens, temperature: 0.2 }),
       }),
       signal: AbortSignal.timeout(aiTimeoutMs),
     });

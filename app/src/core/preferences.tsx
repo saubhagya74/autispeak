@@ -26,7 +26,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   style: 'simple',
   language: 'en',
   speechRate: 0.85,
-  voice: 'en-US-AvaNeural',
+  voice: 'nova',
   displayMode: 'speak',
   textScale: 1,
   theme: 'calmLight',

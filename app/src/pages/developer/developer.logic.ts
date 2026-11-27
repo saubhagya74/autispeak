@@ -5,6 +5,7 @@ import { arg, setRecording, useDevControl, useDevPage, useDevSnapshot } from '..
 import { deviceInfo, devSocket, useDevSocket, type DevSocketStatus } from '../../core/dev/dev-socket';
 import { useT } from '../../core/i18n';
 import { clearLogs, createLogger, onLog, recentLogs, type LogEntry } from '../../core/logger';
+import { apiService } from '../../services/api.service';
 
 const log = createLogger('developer');
 const LOG_LIMIT = 50;
@@ -39,9 +40,47 @@ const TONES: Record<DevSocketStatus, 'muted' | 'warning' | 'success' | 'danger'>
   error: 'danger',
 };
 
+/** Backend address editor with a "Test" that calls GET /health and reports AI / voice status. */
+function useBackendAddress(t: ReturnType<typeof useT>) {
+  const [apiUrl, setApiUrl] = useState(apiService.defaultBaseUrl);
+  const [apiStatus, setApiStatus] = useState<string | null>(null);
+  useEffect(() => {
+    void apiService.getBaseUrl().then(setApiUrl);
+  }, []);
+
+  const testApi = async () => {
+    setApiStatus(t('devApiTesting'));
+    try {
+      const h = await apiService.health();
+      const text = t('devApiOk', { ai: h.ai ? (h.model ?? 'on') : t('devApiOff'), speech: h.speech ? t('devApiOn') : t('devApiOff') });
+      setApiStatus(text);
+      return h;
+    } catch (error) {
+      log.warn('backend test failed', error);
+      setApiStatus(t('devApiFailed'));
+      return { ok: false };
+    }
+  };
+  const saveApi = async (url = apiUrl) => {
+    try {
+      setApiUrl(await apiService.setBaseUrl(url));
+      return testApi();
+    } catch {
+      setApiStatus(t('devApiInvalid'));
+      return { ok: false };
+    }
+  };
+  const resetApi = async () => {
+    setApiUrl(await apiService.setBaseUrl(null));
+    return testApi();
+  };
+  return { apiUrl, setApiUrl, apiStatus, testApi, saveApi, resetApi };
+}
+
 /** Developer tools: connect the app to the local dev server so a computer can drive and inspect it. */
 export function useDeveloperLogic() {
   const t = useT();
+  const backend = useBackendAddress(t);
   const socket = useDevSocket();
   const dev = useDevSnapshot();
   const [logs, clear] = useRecentLogs();
@@ -60,6 +99,7 @@ export function useDeveloperLogic() {
   };
 
   useDevControl('dev-url-input', { kind: 'input', label: t('devServerUrl'), onChangeText: devSocket.setUrl, value: socket.url });
+  useDevControl('dev-api-input', { kind: 'input', label: t('devApiUrl'), onChangeText: backend.setApiUrl, value: backend.apiUrl });
   useDevPage('developer', {
     actions: {
       setUrl: { args: '{ url: string }', run: (a) => devSocket.setUrl(arg.str(a, 'url')) },
@@ -72,14 +112,22 @@ export function useDeveloperLogic() {
         },
       },
       toggleAutoConnect: { args: '{ on?: boolean }', run: (a) => toggleAutoConnect(typeof a.on === 'boolean' ? a.on : undefined) },
+      setApiUrl: { args: '{ url: string }', description: 'Saves the backend address and tests it', run: (a) => backend.saveApi(arg.str(a, 'url')) },
+      resetApiUrl: { run: () => backend.resetApi() },
+      testApi: { run: () => backend.testApi() },
       clearLogs: { run: clear },
       deviceInfo: { run: () => deviceInfo() },
     },
-    getState: () => ({ ...socket, recording: dev.recording, recordedEvents: dev.recordedEvents, pendingAlert: dev.pendingAlert, logsShown: logs.length }),
+    getState: () => ({ ...socket, apiUrl: backend.apiUrl, apiStatus: backend.apiStatus, recording: dev.recording, recordedEvents: dev.recordedEvents, pendingAlert: dev.pendingAlert, logsShown: logs.length }),
   });
 
   return {
     t,
+    apiUrl: backend.apiUrl,
+    setApiUrl: backend.setApiUrl,
+    apiStatus: backend.apiStatus,
+    saveApi: () => void backend.saveApi(),
+    resetApi: () => void backend.resetApi(),
     url: socket.url,
     setUrl: devSocket.setUrl,
     status: socket.status,

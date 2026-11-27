@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, Res, ServiceUnavailableException, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { IsIn, IsNumber, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { DeviceGuard, DeviceId } from '../auth/device.guard.js';
@@ -33,6 +33,7 @@ export class TtsController {
   @Post()
   @HttpCode(200)
   async speak(@DeviceId() deviceId: string, @Body() body: TtsDto, @Res() res: Response) {
+    if (!this.tts.enabled) throw new ServiceUnavailableException('Server voice is not configured');
     this.quota.consume(deviceId, 'tts');
     const audio = await this.tts.synthesize(body.text.trim(), body.language, body.voice, body.rate ?? 1);
     res.set({ 'Content-Type': 'audio/mpeg', 'Content-Length': String(audio.length), 'Cache-Control': 'no-store' });

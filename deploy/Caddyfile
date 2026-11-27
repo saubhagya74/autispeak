@@ -1,0 +1,7 @@
+# Public HTTPS in front of the API (docker compose --profile https up -d).
+# Point a DNS name at the server, put DOMAIN=api.example.com in the repo-root .env, open ports 80/443.
+{$DOMAIN} {
+	encode gzip
+	header -Server
+	reverse_proxy api:3000
+}

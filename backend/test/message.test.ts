@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildTemplateMessage } from '../src/messages/template.js';
 import { validateMessage } from '../src/messages/message.validator.js';
+import { parseJsonReply } from '../src/ai/ai.client.js';
+import { loadConfig } from '../src/config/config.js';
 
 const ok = (s: string, a = s) => ({ suggested_message: s, alternative_message: a, source_selections: [], clarification_required: false, clarification_question: '' });
 
@@ -41,4 +43,14 @@ test('validator requires a question when clarification is needed', () => {
 test('validator rejects schema violations and links', () => {
   assert.equal(validateMessage({ suggested_message: 1 }, ['a'], 'en').ok, false);
   assert.equal(validateMessage(ok('Water http://x.y'), ['water'], 'en').reason, 'unsafe_content');
+});
+
+test('AI replies wrapped in code fences still parse', () => {
+  assert.deepEqual(parseJsonReply('```json\n{"a":1}\n```'), { a: 1 });
+});
+
+test('placeholder API keys count as not configured', () => {
+  const base = { JWT_SECRET: 'x'.repeat(40) };
+  assert.equal(loadConfig({ ...base, AI_API_KEY: '<your-openai-api-key>' }).aiApiKey, '');
+  assert.equal(loadConfig({ ...base, AI_API_KEY: 'sk-abc' }).ttsApiKey, 'sk-abc');
 });

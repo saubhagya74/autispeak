@@ -108,7 +108,7 @@ first. Use `dev.list` for the live list.
 | GuardianView | `guardianView.setCode {code}`, `guardianView.load {code?}` |
 | About | `about.openArasaac`, `about.openLicense`, `about.openDeveloper` |
 | Onboarding | `onboarding.next`, `onboarding.back`, `onboarding.skip`, `onboarding.finish`, `onboarding.tryVoice` |
-| Developer | `developer.setUrl {url}`, `developer.connect {url?}`, `developer.disconnect`, `developer.toggleAutoConnect {on?}`, `developer.clearLogs`, `developer.deviceInfo` |
+| Developer | `developer.setUrl {url}`, `developer.connect {url?}`, `developer.disconnect`, `developer.toggleAutoConnect {on?}`, `developer.clearLogs`, `developer.deviceInfo`, `developer.setApiUrl {url}`, `developer.resetApiUrl`, `developer.testApi` |
 
 Control ids follow the pattern `card-<id>`, `category-<id>`, `strip-remove-<n>`, `<option-group>-<value>` (e.g.
 `theme-calmDark`, `language-ne`), `make-sentence`, `review-accept`, `delete-all`… — `dev.list` shows them all.

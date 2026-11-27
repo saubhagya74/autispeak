@@ -3,7 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_CONFIG, type AppConfig } from './config/config.js';
 import { AuthModule } from './auth/auth.module.js';
-import { AzureModule } from './azure/azure.module.js';
+import { AiModule } from './ai/ai.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { GuardianController } from './guardian/guardian.controller.js';
 import { HealthController } from './health/health.controller.js';
@@ -25,7 +25,7 @@ export class AppModule {
         ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 60 }]),
         TelemetryModule,
         DatabaseModule,
-        AzureModule,
+        AiModule,
         QuotaModule,
         AuthModule,
         MessagesModule,

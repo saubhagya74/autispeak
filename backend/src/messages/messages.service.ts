@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import { AiClient, ContentFilteredError } from '../ai/ai.client.js';
+import { BudgetService } from '../quota/budget.service.js';
 import { QuotaService, type QuotaState } from '../quota/quota.service.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
-import { ContentFilteredError, FoundryAgentClient } from './foundry-agent.client.js';
 import type { Language, MessageResult, Style } from './message.types.js';
 import { validateMessage } from './message.validator.js';
 import { buildTemplateMessage } from './template.js';
@@ -14,21 +15,35 @@ export interface GenerateResponse extends MessageResult {
 @Injectable()
 export class MessagesService {
   constructor(
-    private readonly agent: FoundryAgentClient,
+    private readonly ai: AiClient,
     private readonly quota: QuotaService,
+    private readonly budget: BudgetService,
     private readonly telemetry: TelemetryService,
   ) {}
 
   async generate(deviceId: string, selections: string[], style: Style, language: Language): Promise<GenerateResponse> {
     const template = buildTemplateMessage(selections, language);
-    if (!this.agent.enabled) return { ...template, source: 'template', quota: this.quota.get(deviceId, 'ai') };
+    if (!this.ai.enabled) return { ...template, source: 'template', quota: this.quota.get(deviceId, 'ai') };
+    if (this.budget.get().exhausted) {
+      this.telemetry.event('message_fallback', { reason: 'budget' });
+      return { ...template, source: 'template', quota: this.quota.get(deviceId, 'ai') };
+    }
 
     const quota = this.quota.consume(deviceId, 'ai');
     const started = Date.now();
     try {
-      const { parsed, totalTokens } = await this.agent.generate(selections, style, language);
+      const { parsed, inputTokens, outputTokens } = await this.ai.generate(selections, style, language);
+      const usd = this.budget.aiCost(inputTokens, outputTokens);
+      this.budget.record('ai', usd);
+      // Small models sometimes leave the alternative blank; reuse the template one rather than discard a good suggestion.
+      if (parsed && typeof parsed === 'object') {
+        const p = parsed as Partial<MessageResult>;
+        if (typeof p.alternative_message === 'string' && !p.alternative_message.trim() && typeof p.suggested_message === 'string' && p.suggested_message.trim()) {
+          p.alternative_message = template.alternative_message;
+        }
+      }
       const check = validateMessage(parsed, selections, language);
-      this.telemetry.event('message_generated', { valid: check.ok, reason: check.reason ?? 'ok', style, language, count: selections.length, tokens: totalTokens, ms: Date.now() - started });
+      this.telemetry.event('message_generated', { valid: check.ok, reason: check.reason ?? 'ok', style, language, count: selections.length, inputTokens, outputTokens, usd, ms: Date.now() - started });
       if (!check.ok) return { ...template, source: 'template', quota };
       const r = parsed as MessageResult;
       return {
@@ -44,7 +59,7 @@ export class MessagesService {
     } catch (err) {
       const filtered = err instanceof ContentFilteredError;
       this.telemetry.event('message_fallback', { reason: filtered ? 'content_filter' : 'error', ms: Date.now() - started });
-      if (!filtered) this.telemetry.error(err, { area: 'foundry' });
+      if (!filtered) this.telemetry.error(err, { area: 'ai' });
       return { ...template, source: 'template', quota };
     }
   }

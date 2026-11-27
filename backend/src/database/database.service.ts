@@ -40,6 +40,13 @@ const MIGRATIONS = [
      created_at TEXT NOT NULL DEFAULT (datetime('now'))
    );
    CREATE INDEX IF NOT EXISTS guardian_updates_device ON guardian_updates(device_id);`,
+  // 2: monthly AI/TTS spend for the budget cap (BudgetService).
+  `CREATE TABLE IF NOT EXISTS spend (
+     month TEXT PRIMARY KEY,
+     micro_usd INTEGER NOT NULL DEFAULT 0,
+     ai_calls INTEGER NOT NULL DEFAULT 0,
+     tts_calls INTEGER NOT NULL DEFAULT 0
+   );`,
 ];
 
 @Injectable()
@@ -67,6 +74,7 @@ export class DatabaseService implements OnModuleDestroy {
   prune() {
     this.db.prepare(`DELETE FROM guardian_updates WHERE created_at < datetime('now','-7 days')`).run();
     this.db.prepare(`DELETE FROM usage WHERE day < date('now','-30 days')`).run();
+    this.db.prepare(`DELETE FROM spend WHERE month < strftime('%Y-%m', 'now', '-13 months')`).run();
   }
 
   onModuleDestroy() {

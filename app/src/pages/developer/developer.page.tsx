@@ -13,6 +13,24 @@ export function DeveloperPage() {
   return (
     <Screen>
       <Text style={styles.body}>{t('devIntro')}</Text>
+      <Card title={t('devApiUrl')}>
+        <TextInput
+          testID="dev-api-input"
+          value={vm.apiUrl}
+          onChangeText={vm.setApiUrl}
+          placeholder="http://192.168.1.5:3000/api"
+          placeholderTextColor={theme.colors.muted}
+          accessibilityLabel={t('devApiUrl')}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          style={styles.input}
+        />
+        <Text style={styles.hint}>{t('devApiHint')}</Text>
+        {vm.apiStatus ? <Text style={styles.status}>{vm.apiStatus}</Text> : null}
+        <AppButton devId="dev-api-save" title={t('devApiSave')} icon="✓" onPress={vm.saveApi} />
+        <AppButton devId="dev-api-reset" title={t('devApiReset')} variant="quiet" onPress={vm.resetApi} />
+      </Card>
       <Card title={t('devServerUrl')}>
         <TextInput
           testID="dev-url-input"

@@ -31,7 +31,7 @@ Requires Node 22.13+ (React Native 0.88).
 
 ## Backend
 
-Base URL is set in `src/core/config.ts` (`https://autispeak-np.centralindia.cloudapp.azure.com/api`). The app registers an anonymous device token (`POST /auth/device`) and uses it for all calls.
+The default base URL comes from `EXPO_PUBLIC_API_BASE_URL` at build time (fallback `http://10.0.2.2:3000/api`, the emulator's host) and can be overridden at runtime on **Settings → Developer tools → Backend address**. The app registers an anonymous device token (`POST /auth/device`) and uses it for all calls.
 
 ## Pictograms
 

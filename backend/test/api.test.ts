@@ -5,7 +5,9 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { createApp } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config/config.js';
-import { FoundryAgentClient } from '../src/messages/foundry-agent.client.js';
+import { AiClient } from '../src/ai/ai.client.js';
+import { BudgetService } from '../src/quota/budget.service.js';
+import { DatabaseService } from '../src/database/database.service.js';
 
 let app: INestApplication;
 let server: any;
@@ -13,12 +15,12 @@ let token: string;
 let agentReply: unknown;
 
 before(async () => {
-  const config = loadConfig({ JWT_SECRET: 'x'.repeat(40), DB_PATH: ':memory:', FOUNDRY_PROJECT_ENDPOINT: 'https://stub', DAILY_AI_LIMIT: '3' });
+  const config = loadConfig({ JWT_SECRET: 'x'.repeat(40), DB_PATH: ':memory:', AI_API_KEY: 'test-key', TTS_MODEL: '', DAILY_AI_LIMIT: '4', MONTHLY_BUDGET_USD: '1' });
   app = await createApp(config);
-  const agent = app.get(FoundryAgentClient);
+  const agent = app.get(AiClient);
   agent.generate = async () => {
     if (agentReply instanceof Error) throw agentReply;
-    return { parsed: agentReply, totalTokens: 10 };
+    return { parsed: agentReply, inputTokens: 600, outputTokens: 80 };
   };
   await app.init();
   server = app.getHttpServer();
@@ -46,6 +48,14 @@ test('valid AI output is returned and selections cannot be overridden', async ()
   assert.equal(r.body.quota.used, 1);
 });
 
+test('a blank AI alternative is filled from the template', async () => {
+  agentReply = { suggested_message: 'I want water.', alternative_message: ' ', source_selections: [], clarification_required: false, clarification_question: '' };
+  const other = (await request(server).post('/api/auth/device').send({}).expect(200)).body.token;
+  const r = await request(server).post('/api/messages/generate').set({ Authorization: `Bearer ${other}` }).send({ selections: ['I want', 'water'], style: 'simple', language: 'en' }).expect(200);
+  assert.equal(r.body.source, 'ai');
+  assert.ok(r.body.alternative_message.trim());
+});
+
 test('invented meaning falls back to the template', async () => {
   agentReply = { suggested_message: 'I am sad and want water.', alternative_message: 'Water.', source_selections: [], clarification_required: false, clarification_question: '' };
   const r = await request(server).post('/api/messages/generate').set(auth()).send({ selections: ['I want', 'water'], style: 'simple', language: 'en' }).expect(200);
@@ -59,9 +69,30 @@ test('agent errors fall back to the template', async () => {
   assert.equal(r.body.source, 'template');
 });
 
+test('spend is recorded and the monthly budget cap falls back to the template', async () => {
+  const health = (await request(server).get('/api/health').expect(200)).body;
+  assert.equal(health.ai, true);
+  assert.equal(health.budget.limitUsd, 1);
+  assert.ok(health.budget.spentUsd > 0);
+  const budget = app.get(BudgetService);
+  budget.record('ai', 5);
+  agentReply = { suggested_message: 'Break.', alternative_message: 'A break.', source_selections: [], clarification_required: false, clarification_question: '' };
+  const r = await request(server).post('/api/messages/generate').set(auth()).send({ selections: ['break'], style: 'short', language: 'en' }).expect(200);
+  assert.equal(r.body.source, 'template');
+  assert.equal(r.body.quota.used, 3);
+  assert.equal((await request(server).get('/api/health').expect(200)).body.budget.exhausted, true);
+  app.get(DatabaseService).db.exec('DELETE FROM spend');
+});
+
 test('daily AI limit returns 429', async () => {
+  agentReply = { suggested_message: 'Break.', alternative_message: 'A break.', source_selections: [], clarification_required: false, clarification_question: '' };
+  await request(server).post('/api/messages/generate').set(auth()).send({ selections: ['break'], style: 'short', language: 'en' }).expect(200);
   const r = await request(server).post('/api/messages/generate').set(auth()).send({ selections: ['break'], style: 'short', language: 'en' }).expect(429);
-  assert.equal(r.body.quota.limit, 3);
+  assert.equal(r.body.quota.limit, 4);
+});
+
+test('tts answers 503 when no server voice is configured (app uses the phone voice)', async () => {
+  await request(server).post('/api/tts').set(auth()).send({ text: 'Hello', language: 'en' }).expect(503);
 });
 
 test('input validation rejects bad payloads', async () => {

@@ -1,23 +1,22 @@
-import { BadRequestException, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { APP_CONFIG, type AppConfig } from '../config/config.js';
-import { AzureTokenService, COGNITIVE_SCOPE } from '../azure/azure-token.service.js';
+import { BudgetService } from '../quota/budget.service.js';
 import { TelemetryService } from '../telemetry/telemetry.service.js';
 
-export const VOICES = {
-  en: ['en-US-AvaNeural', 'en-US-AndrewNeural', 'en-IN-NeerjaNeural', 'en-IN-PrabhatNeural'],
-  ne: ['ne-NP-HemkalaNeural', 'ne-NP-SagarNeural'],
+/** OpenAI speech voices. Each one speaks every supported language. */
+export const VOICES = ['nova', 'shimmer', 'coral', 'alloy', 'echo', 'onyx', 'sage', 'ash'] as const;
+
+const INSTRUCTIONS = {
+  en: 'Speak clearly and calmly at a steady, even pace. Neutral, friendly tone. No dramatic emphasis.',
+  ne: 'Speak in Nepali. Speak clearly and calmly at a steady, even pace. Neutral, friendly tone.',
 } as const;
-const LOCALE = { en: 'en-US', ne: 'ne-NP' } as const;
 
-const escapeXml = (s: string) => s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!);
-
-export function buildSsml(text: string, language: 'en' | 'ne', voice: string, rate: number) {
-  const pct = Math.round((rate - 1) * 100);
-  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${LOCALE[language]}"><voice name="${voice}"><prosody rate="${pct >= 0 ? '+' : ''}${pct}%">${escapeXml(text)}</prosody></voice></speak>`;
-}
-
-/** Azure AI Speech neural TTS with Entra auth and a small in-memory cache (saves cost for repeated phrases). */
+/**
+ * Server voice through an OpenAI-compatible /audio/speech endpoint, with a small in-memory cache
+ * (repeated phrases cost nothing). When TTS_MODEL is empty, or the budget is used up, it answers 503
+ * and the app speaks with the phone's own voice instead.
+ */
 @Injectable()
 export class TtsService {
   private readonly cache = new Map<string, Buffer>();
@@ -25,38 +24,54 @@ export class TtsService {
 
   constructor(
     @Inject(APP_CONFIG) private readonly config: AppConfig,
-    private readonly tokens: AzureTokenService,
+    private readonly budget: BudgetService,
     private readonly telemetry: TelemetryService,
   ) {}
 
+  get enabled() {
+    return Boolean(this.config.ttsModel && this.config.ttsApiKey);
+  }
+
+  /** Unknown voices (for example voice ids saved by v1.0 apps) use the default voice. */
+  resolveVoice(voice: string | undefined): string {
+    return voice && (VOICES as readonly string[]).includes(voice) ? voice : this.config.ttsDefaultVoice;
+  }
+
   async synthesize(text: string, language: 'en' | 'ne', voice: string | undefined, rate = 1): Promise<Buffer> {
-    if (!this.config.speechRegion || !this.config.speechResourceId) throw new ServiceUnavailableException('Speech is not configured');
-    const allowed: readonly string[] = VOICES[language];
-    const chosen = voice ?? allowed[0];
-    if (!allowed.includes(chosen)) throw new BadRequestException('Unsupported voice for this language');
-    const key = createHash('sha256').update(`${chosen}|${rate}|${text}`).digest('hex');
+    if (!this.enabled) throw new ServiceUnavailableException('Server voice is not configured');
+    const chosen = this.resolveVoice(voice);
+    const key = createHash('sha256').update(`${chosen}|${language}|${rate}|${text}`).digest('hex');
     const hit = this.cache.get(key);
     if (hit) return hit;
+    if (this.budget.get().exhausted) throw new ServiceUnavailableException('Monthly budget used up');
 
-    const token = await this.tokens.getToken(COGNITIVE_SCOPE);
+    const { ttsBaseUrl, ttsApiKey, ttsModel } = this.config;
     const started = Date.now();
-    const res = await fetch(`https://${this.config.speechRegion}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+    const res = await fetch(`${ttsBaseUrl}/audio/speech`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer aad#${this.config.speechResourceId}#${token}`,
-        'Content-Type': 'application/ssml+xml',
-        'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
-        'User-Agent': 'autispeak-api',
-      },
-      body: buildSsml(text, language, chosen, rate),
+      headers: { Authorization: `Bearer ${ttsApiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: ttsModel,
+        voice: chosen,
+        input: text,
+        response_format: 'mp3',
+        speed: rate,
+        // Only the gpt-4o* speech models understand style instructions.
+        ...(ttsModel.startsWith('gpt-4o') ? { instructions: INSTRUCTIONS[language] } : {}),
+      }),
       signal: AbortSignal.timeout(10_000),
+    }).catch((err: Error) => {
+      this.telemetry.error(err, { area: 'tts' });
+      throw new ServiceUnavailableException('Speech service unavailable');
     });
     if (!res.ok) {
       this.telemetry.event('tts_failed', { status: res.status });
       throw new ServiceUnavailableException('Speech service unavailable');
     }
     const audio = Buffer.from(await res.arrayBuffer());
-    this.telemetry.event('tts_synthesized', { language, chars: text.length, ms: Date.now() - started });
+    const usd = this.budget.ttsCost(text.length);
+    this.budget.record('tts', usd);
+    this.telemetry.event('tts_synthesized', { language, chars: text.length, usd, ms: Date.now() - started });
     if (this.cache.size >= this.maxCache) this.cache.delete(this.cache.keys().next().value!);
     this.cache.set(key, audio);
     return audio;

@@ -1,7 +1,6 @@
 # Android build image for AutiSpeak (Expo SDK 58 / React Native 0.88).
-# Built in Azure Container Registry (az acr build). build-apk.sh layers the app
-# source on top and runs it as a one-shot Azure Container Instance; the signed
-# APK is pushed back to the registry as an OCI artifact with oras.
+# Build:  docker build -t autispeak-android docker/android
+# Run:    scripts/build-apk.sh  (Linux/macOS)   or   scripts\build-apk.ps1  (Windows)
 FROM eclipse-temurin:17-jdk-jammy
 
 ENV ANDROID_HOME=/opt/android-sdk \
@@ -9,7 +8,7 @@ ENV ANDROID_HOME=/opt/android-sdk \
     GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.jvmargs=-Xmx6g -Dorg.gradle.workers.max=4"
 ENV PATH=/opt/node/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
 
-RUN apt-get update && apt-get install -y --no-install-recommends curl unzip git xz-utils ca-certificates python3 \
+RUN apt-get update && apt-get install -y --no-install-recommends curl unzip git xz-utils ca-certificates python3 rsync \
  && rm -rf /var/lib/apt/lists/*
 
 RUN mkdir -p /opt/node && curl -fsSL https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz \
@@ -22,9 +21,7 @@ RUN mkdir -p $ANDROID_HOME/cmdline-tools \
  && yes | sdkmanager --licenses >/dev/null \
  && sdkmanager "platform-tools"
 
-RUN curl -fsSL https://github.com/oras-project/oras/releases/download/v1.3.6/oras_1.3.6_linux_amd64.tar.gz | tar -xz -C /usr/local/bin oras && oras version | head -1
-
 COPY build.sh /usr/local/bin/build-apk
-RUN chmod +x /usr/local/bin/build-apk
+RUN sed -i 's/\r$//' /usr/local/bin/build-apk && chmod +x /usr/local/bin/build-apk
 WORKDIR /work
 ENTRYPOINT ["/usr/local/bin/build-apk"]

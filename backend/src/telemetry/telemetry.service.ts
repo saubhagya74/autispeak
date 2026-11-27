@@ -1,35 +1,30 @@
-import { Injectable } from '@nestjs/common';
-import appInsights from 'applicationinsights';
+import { Inject, Injectable } from '@nestjs/common';
+import { APP_CONFIG, type AppConfig } from '../config/config.js';
 
 type Props = Record<string, string | number | boolean>;
+const LEVELS = { debug: 10, info: 20, warn: 30, error: 40 } as const;
 
 /**
- * Application Insights wrapper. Privacy rule: never send message text,
- * selections or device ids - only counts, durations and outcomes.
+ * Structured JSON-line logs on stdout (read them with `docker compose logs -f api`).
+ * Privacy rule: never log message text, selections or device ids - only counts, durations and outcomes.
  */
 @Injectable()
 export class TelemetryService {
-  private client: appInsights.TelemetryClient | null = null;
+  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
-  init(connectionString: string) {
-    if (!connectionString || this.client) return;
-    appInsights.setup(connectionString).setAutoCollectConsole(false).setSendLiveMetrics(false).start();
-    appInsights.defaultClient.context.tags[appInsights.defaultClient.context.keys.cloudRole] = 'autispeak-api';
-    this.client = appInsights.defaultClient;
+  private write(level: keyof typeof LEVELS, name: string, props: Props) {
+    if (LEVELS[level] < LEVELS[this.config.logLevel]) return;
+    const line = JSON.stringify({ ts: new Date().toISOString(), level, event: name, ...props });
+    if (level === 'error' || level === 'warn') console.error(line);
+    else console.log(line);
   }
 
   event(name: string, props: Props = {}) {
-    const properties: Record<string, string> = {};
-    const measurements: Record<string, number> = {};
-    for (const [k, v] of Object.entries(props)) {
-      if (typeof v === 'number') measurements[k] = v;
-      else properties[k] = String(v);
-    }
-    this.client?.trackEvent({ name, properties, measurements });
+    this.write('info', name, props);
   }
 
   error(err: unknown, props: Props = {}) {
     const e = err instanceof Error ? err : new Error(String(err));
-    this.client?.trackException({ exception: e, properties: Object.fromEntries(Object.entries(props).map(([k, v]) => [k, String(v)])) });
+    this.write('error', 'exception', { ...props, message: e.message });
   }
 }

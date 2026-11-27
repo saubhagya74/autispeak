@@ -10,142 +10,157 @@ The user picks pictograms. AutiSpeak then helps turn **exactly what they chose**
 | Folder | What |
 | --- | --- |
 | `app/` | Expo / React Native app, using the `rn-angular-template` architecture |
-| `backend/` | NestJS 12 API (ESM, SQLite), running on `carcam-vm` alongside CarCam |
-| `infra/` | Azure provisioning, Foundry agent instructions and schema, and the Azure APK build (`infra/android-build/`) |
-| `devtools/` | Local WebSocket proxy that drives the app remotely for testing |
+| `backend/` | NestJS 12 API (Node 24, ESM, SQLite) |
+| `devtools/` | WebSocket proxy that drives the app remotely for testing |
+| `docker/android/` | Docker image that builds the Android APK (no local Android SDK needed) |
+| `deploy/` | Optional Caddy HTTPS reverse proxy |
+| `scripts/` | `build-apk.sh` (Linux/macOS) and `build-apk.ps1` (Windows) |
+
+Everything runs locally with Docker. There is no cloud dependency except the AI provider you choose
+(OpenAI by default, or a free local model through Ollama).
 
 ## Architecture
 
 ```
- App (Expo) ──HTTPS──► autispeak-np.centralindia.cloudapp.azure.com   (dedicated public IP)
-                         │ iptables 80/443 → Caddy 8080/8443 (Let's Encrypt)
-                         │ [CarCam keeps :80/:443 on its own IP, untouched]
-                         ▼
-                 NestJS API 127.0.0.1:3000  (systemd, SQLite in /var/lib/autispeak)
-                   │ VM managed identity (no API keys anywhere)
-       ┌───────────┼─────────────────────┬────────────────────────┐
-       ▼           ▼                     ▼                        ▼
- Azure AI Foundry   Azure AI Speech      Key Vault                Application Insights
- prompt agent       neural TTS           (private endpoint        + Log Analytics
- autispeak-message- en + ne-NP voices    in the VM VNet)          + availability test
- engine (gpt-4.1-mini)                                            + email alert
+ App (Expo) ──HTTP(S)──► api  (NestJS :3000, SQLite volume)  ──► AI provider (OpenAI-compatible)
+     │                    │  per-device + global daily limits      gpt-4o-mini        (sentences)
+     │                    │  $10/month budget cap                  gpt-4o-mini-tts    (voice)
+     │                    │                                        or Ollama (local, free)
+     └──WebSocket──► devtools (:8787, dev profile)  ◄── curl / cli.mjs / AI agent
 ```
 
+## Quick start (use Linux for developing, it's friendly)
+
+Requirements: Docker Desktop (Windows/macOS) or Docker Engine + Compose plugin (Linux).
+
+**Linux / macOS**
+```bash
+cp backend/.env.example backend/.env
+sed -i.bak "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|" backend/.env
+# put your key in backend/.env: AI_API_KEY=<your-openai-api-key>
+docker compose up -d --build              # API on http://localhost:3000/api
+curl http://localhost:3000/api/health
+docker compose --profile dev up -d        # + devtools on :8787
+docker compose logs -f api
+```
+
+**Windows (PowerShell)**
+```powershell
+Copy-Item backend\.env.example backend\.env
+$s = -join ((1..64) | ForEach-Object { '{0:x}' -f (Get-Random -Max 16) })
+(Get-Content backend\.env) -replace '^JWT_SECRET=.*', "JWT_SECRET=$s" | Set-Content backend\.env
+# put your key in backend\.env: AI_API_KEY=<your-openai-api-key>
+docker compose up -d --build
+curl.exe http://localhost:3000/api/health
+docker compose --profile dev up -d
+```
+
+Without an AI key the API still works: messages use the deterministic template and the app uses the phone's own voice.
+
+### Free local AI (Ollama)
+```bash
+docker compose --profile local-ai up -d ollama
+docker compose exec ollama ollama pull qwen2.5:3b
+# in backend/.env: AI_BASE_URL=http://ollama:11434/v1  AI_API_KEY=ollama  AI_MODEL=qwen2.5:3b  TTS_MODEL=
+docker compose up -d api
+```
+
+### HTTPS on a server
+Point a domain at the server, set `DOMAIN=api.example.com` in `.env` (repo root), then
+`docker compose --profile https up -d`. Caddy gets a Let's Encrypt certificate automatically.
+
+## Configuration (`backend/.env`)
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `JWT_SECRET` | – | 32+ random chars (required) |
+| `DB_PATH` | `/data/autispeak.db` | SQLite file (Docker volume `api-data`) |
+| `AI_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible endpoint |
+| `AI_API_KEY` | placeholder | Your key; placeholders count as "not set" |
+| `AI_MODEL` | `gpt-4o-mini` | Sentence model |
+| `TTS_MODEL` / `TTS_VOICE` | `gpt-4o-mini-tts` / `nova` | Empty `TTS_MODEL` = phone voice only |
+| `MONTHLY_BUDGET_USD` | `10` | Hard monthly spend cap; above it AI and TTS fall back |
+| `DAILY_AI_LIMIT` / `DAILY_TTS_LIMIT` | `60` / `200` | Per device per day |
+| `GLOBAL_DAILY_AI_LIMIT` | `3000` | All devices per day |
+
+Database migrations live in the `MIGRATIONS` array in `backend/src/database/database.service.ts` and run automatically at start.
+
 ### Intent-preserving message engine
-1. The app sends only the selected labels, style and language. It sends no personal data, and the server stores nothing from this call.
-2. The Foundry prompt agent returns strict JSON: `suggested_message`, `alternative_message`, `source_selections`, `clarification_required` and `clarification_question`. A json_schema bound to the agent enforces this shape.
-3. The API **validates** the response. It checks:
-   - the schema and message length
-   - that there are no links
-   - that there are no invented feelings
-   - that every selection is still represented
-
+1. The app sends only the selected labels, style and language. Nothing from this call is stored.
+2. The model must return strict JSON (`response_format: json_schema`): `suggested_message`, `alternative_message`,
+   `source_selections`, `clarification_required`, `clarification_question`. Prompt: `backend/src/messages/prompt.ts`.
+3. The API **validates** the response (schema, length, no links, no invented feelings, every selection still present);
    `source_selections` is always overwritten with what the user actually chose.
-4. The API falls back to a **deterministic template sentence** for:
-   - anything suspicious in the response
-   - a content-filter hit, such as prompt injection
-   - a timeout
-   - an exhausted quota
-
-   The board works fully offline.
+4. Anything suspicious, a content-filter hit, a timeout, an exhausted quota or budget → **deterministic template sentence**.
 5. The user always accepts, edits or rejects the result. Nothing is spoken automatically.
 
 ### Limits (cost and safety)
 | Layer | Limit |
 | --- | --- |
-| Model deployment | GlobalStandard capacity **20K tokens/min** |
-| Per request | `max_output_tokens` 300; at most 12 selections of 40 chars each; 8 s timeout |
-| Per device per day | **60 AI** messages and **200 TTS** calls (SQLite counters; HTTP 429 → template) |
-| Global per day | **3000 AI** calls across all devices |
-| HTTP | 60 requests/min per IP (Nest throttler); 16 KB request bodies |
-| Content safety | Azure OpenAI default content filters plus the jailbreak (prompt shield) filter |
-| Money | Azure budget of **$20/month** on `autispeak-rg`, with email at 80% and 100% |
+| Per request | 300 output tokens; at most 12 selections of 40 chars; 8 s timeout |
+| Per device per day | **60 AI** messages and **200 TTS** calls (HTTP 429 → template / phone voice) |
+| Global per day | **3000 AI** calls |
+| Money | **$10/month** tracked in SQLite (`spend` table) from real token usage; also set a $10 project budget at the provider |
+| HTTP | 60 requests/min per IP; 16 KB bodies |
 
 ### Privacy
-- Each device gets an anonymous token. No name, email or phone number is collected.
-- No message history is stored. Only phrases the user explicitly saves are kept.
-- Guardian updates are sent only when the user has created a share code **and** presses send. Updates expire after 7 days, and the user can revoke the link at any time.
-- `DELETE /api/me` erases everything for the device.
-- Telemetry never contains message text.
-
-## Azure resources
-| Resource | Name | Region |
-| --- | --- | --- |
-| Resource group | `autispeak-rg` | centralindia |
-| Foundry (AIServices) account and project | `autispeak-ai-se18360` / `autispeak` | swedencentral* |
-| Model deployment | `gpt-4.1-mini` (GlobalStandard, 20K TPM) | swedencentral |
-| Foundry agent | `autispeak-message-engine` | – |
-| Speech | the same AIServices account | swedencentral |
-| Key Vault | `autispeak-kv7516`, with a private endpoint and private DNS zone | centralindia |
-| Log Analytics / App Insights | `autispeak-logs` / `autispeak-insights` | centralindia |
-| Availability test and alert | `autispeak-health` / `autispeak-down` → action group `autispeak-owner` | – |
-| Budget | `autispeak-monthly` ($20) | – |
-| Public IP | `autispeak-pip` → `autispeak-np.centralindia.cloudapp.azure.com` | CARCAM-RG |
-| Container registry | `autispeakacr20724` (Basic): Android builder image and APK artifacts | centralindia |
-| Build identity | `autispeak-build-id` (AcrPull + AcrPush) used by the ACI build container | centralindia |
-| VM | `carcam-vm` (shared with CarCam; Standard_B2als_v2; system-assigned managed identity) | CARCAM-RG |
-
-\* centralindia only offers provisioned (PTU) SKUs for these models.
-A subscription policy forces Key Vault public access off, so the API reaches the vault through the private endpoint.
-
-VM RBAC roles:
-- `Foundry User` and `Cognitive Services Speech User` on the AI account
-- `Key Vault Secrets User` on the vault
+- Anonymous device tokens; no name, email or phone number.
+- No message history. Only phrases the user explicitly saves are kept.
+- Guardian updates only after the user creates a share code **and** presses send; they expire after 7 days.
+- `DELETE /api/me` erases everything for the device. Logs never contain message text.
 
 ## API
-Base URL: `https://autispeak-np.centralindia.cloudapp.azure.com/api`
+Base URL: `http://<host>:3000/api`
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| GET | `/health` | Public. |
+| GET | `/health` | Public. AI/voice status, budget, limits |
 | POST | `/auth/device` | `{deviceId?}` → `{token, deviceId}` |
 | POST | `/messages/generate` | `{selections[], style, language}` |
-| POST | `/tts` | `{text, language, voice?, rate?}` → audio/mpeg |
-| GET / PUT | `/profile` | Communication preferences. |
-| GET / POST / DELETE | `/phrases`, `/phrases/:id` | Saved phrases. |
-| POST / GET / DELETE | `/guardian/link` | Consent-based share code. |
-| POST | `/guardian/updates` | Sent only when the user explicitly chooses to. |
-| GET | `/guardian/:code/updates` | Guardian view. Public and throttled. |
-| DELETE | `/me` | Erases all data for the device. |
+| POST | `/tts` | `{text, language, voice?, rate?}` → audio/mpeg (503 when off) |
+| GET / PUT | `/profile` | Communication preferences |
+| GET / POST / DELETE | `/phrases`, `/phrases/:id` | Saved phrases |
+| POST / GET / DELETE | `/guardian/link` | Consent-based share code |
+| POST | `/guardian/updates` | Sent only when the user explicitly chooses to |
+| GET | `/guardian/:code/updates` | Guardian view. Public and throttled |
+| DELETE | `/me` | Erases all data for the device |
 
-## Development
+## Development without Docker
 ```bash
-# backend
 cd backend && npm ci && npm test
-JWT_SECRET=<32+ chars> FOUNDRY_PROJECT_ENDPOINT=https://autispeak-ai-se18360.services.ai.azure.com/api/projects/autispeak \
-  SPEECH_REGION=swedencentral SPEECH_RESOURCE_ID=<AIServices resource id> npm run dev   # uses your az login
-./deploy/deploy.sh            # build, test and ship to carcam-vm via az vm run-command
+cp .env.example .env   # set JWT_SECRET, DB_PATH=./autispeak.db, AI_API_KEY
+npm run dev            # http://localhost:3000/api
 
-# Foundry agent (new version after editing infra/agent-instructions.md)
-FOUNDRY_PROJECT_ENDPOINT=... ./infra/create-agent.sh
-
-# app
 cd app && npm ci && npx expo start
 ```
 
+## Building the APK (Docker)
+**Linux / macOS**
+```bash
+API_URL=http://192.168.1.50:3000/api scripts/build-apk.sh          # -> out/autispeak.apk
+SIGNING_DIR=~/autispeak-signing API_URL=https://api.example.com/api scripts/build-apk.sh
+```
+**Windows (PowerShell)**
+```powershell
+$env:API_URL = "http://192.168.1.50:3000/api"; .\scripts\build-apk.ps1
+```
+`API_URL` is baked in as the default backend; it can be changed in the app later
+(**Settings → Developer tools → Backend address**). `SIGNING_DIR` holds a `*.keystore` and `credentials.env`
+(`PASSWORD=…`, `KEY_ALIAS=…`); it is never committed. Without it the APK is debug-signed (fine for testing).
+The build needs about 8 GB of RAM for Docker and ~15 GB of disk.
+
 ## Install (Android)
-Download `autispeak.apk` from the [latest release](https://github.com/saubhagya74/autispeak/releases/latest) and open it on the phone. You may need to allow installs from your browser or file manager.
-The APK supports `arm64-v8a` (phones) and `x86_64` (emulators).
-
-## Building the APK in Azure
-`infra/android-build/build-apk.sh [outdir]` builds a release APK without a local Android toolchain:
-1. `az acr build` packs the app source into an image based on `android-builder` (JDK 17, Node 24, Android SDK, oras).
-2. An Azure Container Instance (4 vCPU / 16 GB) runs `npm ci`, `expo prebuild`, and `gradlew assembleRelease`, then signs and verifies the APK.
-3. The container pushes the APK and build log to ACR as an OCI artifact (`autispeak-apk:<id>`), using its managed identity.
-4. The script pulls the artifact into `<outdir>/<id>/` and deletes the container.
-
-A subscription policy blocks shared-key and public Storage access, which is why artifacts go through ACR instead of Blob Storage.
-Release signing reads `SIGNING_DIR` (default `~/Documents/project/autispeak-signing`: `autispeak-release.keystore` + `credentials.env`). The keystore is never committed. Without it, the build is debug-signed.
+Download `autispeak.apk` from the [latest release](https://github.com/saubhagya74/autispeak/releases/latest), or
+`adb install -r out/autispeak.apk`. The APK supports `arm64-v8a` (phones) and `x86_64` (emulators).
 
 ## Dev control (remote testing)
-In development, every page registers its actions in a central dispatcher (`app/src/core/dev/dev-registry.ts`), so the app can be driven entirely over a WebSocket. This avoids screenshot-driven testing.
+Every page registers its actions in a central dispatcher (`app/src/core/dev/dev-registry.ts`), so the app can be driven over a WebSocket.
 ```bash
-node devtools/server.mjs                     # ws://<host>:8787/ws + HTTP API
+docker compose --profile dev up -d devtools  # or: node devtools/server.mjs
 # In the app: Settings → Developer tools → Connect (emulator default ws://10.0.2.2:8787/ws)
-node devtools/cli.mjs dev.list               # every action and control
+node devtools/cli.mjs dev.list
 node devtools/cli.mjs board.addCard '{"id":"water"}'
 node devtools/cli.mjs board.makeSentence && node devtools/cli.mjs dev.state
-node devtools/cli.mjs dev.record '{"on":true}'   # trace logs, UI events and navigation
+node devtools/cli.mjs developer.setApiUrl '{"url":"http://10.0.2.2:3000/api"}'
 ```
 See `devtools/README.md` for the full action list.
 

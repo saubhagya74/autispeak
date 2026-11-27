@@ -1,0 +1,57 @@
+# AutiSpeak local stack. Same commands on Linux, macOS and Windows (Docker Desktop):
+#   docker compose up -d --build                  API on http://localhost:3000/api
+#   docker compose --profile dev up -d            + dev-control server on :8787
+#   docker compose --profile local-ai up -d       + Ollama (free local model) on :11434
+#   docker compose --profile https up -d          + Caddy with automatic HTTPS (set DOMAIN in .env)
+name: autispeak
+
+services:
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      DB_PATH: /data/autispeak.db
+    ports:
+      - "${API_PORT:-3000}:3000"
+    volumes:
+      - api-data:/data
+    restart: unless-stopped
+
+  devtools:
+    profiles: [dev]
+    build: ./devtools
+    ports:
+      - "8787:8787"
+    volumes:
+      - ./devtools/logs:/devtools/logs
+    restart: unless-stopped
+
+  ollama:
+    profiles: [local-ai]
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    restart: unless-stopped
+
+  caddy:
+    profiles: [https]
+    image: caddy:2
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  api-data:
+  ollama-models:
+  caddy-data:

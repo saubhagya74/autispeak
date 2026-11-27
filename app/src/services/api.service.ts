@@ -1,12 +1,13 @@
 import * as SecureStore from 'expo-secure-store';
 
-import { config } from '../core/config';
+import { config, DEFAULT_API_BASE_URL } from '../core/config';
 import { createLogger } from '../core/logger';
 import type { DisplayMode, Language, MessageStyle, TextScale, ThemeName } from '../core/preferences';
 
 const log = createLogger('api');
 const TOKEN_KEY = 'autispeak.token';
 const DEVICE_KEY = 'autispeak.deviceId';
+const BASE_URL_KEY = 'dev.apiBaseUrl';
 
 export type ApiErrorKind = 'offline' | 'timeout' | 'unauthorized' | 'limit' | 'notFound' | 'server' | 'bad';
 
@@ -41,6 +42,14 @@ export interface GenerateResponse {
   clarification_question: string;
   source: 'ai' | 'template';
   quota: Quota;
+}
+
+export interface Health {
+  ok: boolean;
+  ai: boolean;
+  model: string | null;
+  speech: boolean;
+  budget?: { month: string; limitUsd: number; spentUsd: number; exhausted: boolean };
 }
 
 export interface TtsRequest {
@@ -84,6 +93,32 @@ interface RequestOptions {
 
 let tokenCache: string | null = null;
 let registering: Promise<string> | null = null;
+let baseUrl: string | null = null;
+
+/** Backend address: the Developer page override if one was saved, else the build-time default. */
+async function apiBase(): Promise<string> {
+  if (baseUrl === null) {
+    let saved: string | null = null;
+    try {
+      saved = await SecureStore.getItemAsync(BASE_URL_KEY);
+    } catch {
+      saved = null;
+    }
+    const resolved: string = saved || DEFAULT_API_BASE_URL;
+    baseUrl = resolved;
+    return resolved;
+  }
+  return baseUrl;
+}
+
+/** Accepts "192.168.1.5:3000", "http://host:3000" or ".../api"; returns "<scheme>://host[:port]/api". */
+export function normaliseBaseUrl(input: string): string | null {
+  let url = input.trim().replace(/\/+$/, '');
+  if (!url) return null;
+  if (!/^https?:\/\//i.test(url)) url = `http://${url}`;
+  if (!/^https?:\/\/[^\s/]+(\/[^\s]*)?$/i.test(url)) return null;
+  return /\/api$/.test(url) ? url : `${url}/api`;
+}
 
 async function register(): Promise<string> {
   const deviceId = (await SecureStore.getItemAsync(DEVICE_KEY)) ?? undefined;
@@ -131,7 +166,7 @@ async function raw<T>(path: string, options: RequestOptions = {}, bearer?: strin
   if (bearer) headers.Authorization = `Bearer ${bearer}`;
   let response: Response;
   try {
-    response = await fetch(`${config.apiBaseUrl}${path}`, {
+    response = await fetch(`${await apiBase()}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -181,7 +216,23 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
 /** Typed client for the AutiSpeak backend. Every call can fail; callers must have an offline path. */
 export const apiService = {
-  health: () => request<{ ok: boolean }>('/health', { auth: false }),
+  health: () => request<Health>('/health', { auth: false }),
+
+  getBaseUrl: apiBase,
+  defaultBaseUrl: DEFAULT_API_BASE_URL,
+
+  /** Points the app at another backend. Tokens belong to one server, so the old one is dropped. */
+  async setBaseUrl(input: string | null): Promise<string> {
+    const next = input === null ? DEFAULT_API_BASE_URL : normaliseBaseUrl(input);
+    if (!next) throw new ApiError('bad', 'Address must look like http://192.168.1.5:3000');
+    log.info('backend address changed', { url: next, isDefault: next === DEFAULT_API_BASE_URL });
+    if (next === DEFAULT_API_BASE_URL) await SecureStore.deleteItemAsync(BASE_URL_KEY);
+    else await SecureStore.setItemAsync(BASE_URL_KEY, next);
+    baseUrl = next;
+    tokenCache = null;
+    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    return next;
+  },
 
   generate: (body: GenerateRequest) => request<GenerateResponse>('/messages/generate', { method: 'POST', body }),
 

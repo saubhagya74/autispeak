@@ -10,7 +10,7 @@ The user picks pictograms. AutiSpeak then helps turn **exactly what they chose**
 | Folder | What |
 | --- | --- |
 | `app/` | Expo / React Native app, using the `rn-angular-template` architecture |
-| `backend/` | NestJS 12 API (Node 24, ESM, Postgres on Vercel or SQLite locally) |
+| `backend/` | NestJS 11 API (Node 24, Postgres on Vercel or SQLite locally) |
 | `devtools/` | WebSocket proxy that drives the app remotely for testing |
 | `docker/android/` | Docker image that builds the Android APK (no local Android SDK needed) |
 | `deploy/` | Optional Caddy HTTPS reverse proxy |

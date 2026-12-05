@@ -30,6 +30,10 @@ and do not expose `dist/` or the repository root as static output. Never put dep
 AI keys in the repository or mobile app. The hosted gateway is text-only; server TTS is optional and
 the app must retain device speech fallback.
 
+Keep the Nest packages on the 11.x CommonJS family: Nest 12's ESM-only exports conflict with the
+CommonJS imports used by `@nestjs/throttler` in Vercel's Node runtime. Do not remove the throttler
+guard to work around that module-format issue.
+
 The mobile backend URL is editable from **Settings → Backend connection**, persisted securely, and
 can be reset to the build-time default. Validate changes with `cd backend && npm test && npm run build`,
 then `cd app && npm test && npx tsc --noEmit && npx expo lint`. Avoid changing unrelated generated pictograms,

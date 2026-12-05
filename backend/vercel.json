@@ -2,6 +2,7 @@
   "version": 2,
   "buildCommand": "npm run build",
   "outputDirectory": "public",
+  "regions": ["iad1"],
   "rewrites": [
     { "source": "/api/:__vercel_path*", "destination": "/api/index" }
   ]

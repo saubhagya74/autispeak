@@ -49,12 +49,12 @@ export class QuotaService {
       if (kind === 'ai') {
         if ((await readCount(GLOBAL)) >= this.config.dailyAiLimitGlobal) return { ok: false, state: current };
         await db.query(
-          'INSERT INTO usage (scope, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(scope, day, kind) DO UPDATE SET count = count + 1',
+          'INSERT INTO usage (scope, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(scope, day, kind) DO UPDATE SET count = usage.count + excluded.count',
           [GLOBAL, day, kind],
         );
       }
       await db.query(
-        'INSERT INTO usage (scope, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(scope, day, kind) DO UPDATE SET count = count + 1',
+        'INSERT INTO usage (scope, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(scope, day, kind) DO UPDATE SET count = usage.count + excluded.count',
         [deviceId, day, kind],
       );
       return { ok: true, state: { used: current.used + 1, limit } };

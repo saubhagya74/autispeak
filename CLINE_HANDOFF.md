@@ -43,6 +43,10 @@ On Vercel, startup intentionally fails if `DATABASE_URL` is missing rather than 
 ephemeral SQLite file. The online TTS endpoint may be disabled; user-triggered speech must still use
 the phone's installed voice.
 
+The optional Postgres integration test reads `AUTISPEAK_TEST_DATABASE_URL` and requires an unpooled
+Postgres URL. It creates a uniquely named temporary schema, verifies that schema is active before
+migrations, exercises auth/profile/phrases/message/quota/spend persistence, and drops only that schema.
+
 ## Working independently
 Before edits, inspect the current branch and worktree for existing changes. Make focused changes,
 run the relevant checks above, and report the branch and commit SHA. Never copy secrets from local

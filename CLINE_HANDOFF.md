@@ -24,7 +24,9 @@ endpoints while changing persistence or hosting.
 
 Vercel uses `backend/` as its project root and Node.js 24. A free Neon Postgres integration provides
 the production `DATABASE_URL`; local Docker continues to use SQLite. The function entry point is
-`backend/api/index.js`, with rewrites in `backend/vercel.json`. Never put deployment credentials or
+`backend/api/index.js`, with rewrites in `backend/vercel.json`. `backend/public/` is the intentionally
+empty static output directory required by Vercel's Other framework; keep function code in `api/`
+and do not expose `dist/` or the repository root as static output. Never put deployment credentials or
 AI keys in the repository or mobile app. The hosted gateway is text-only; server TTS is optional and
 the app must retain device speech fallback.
 

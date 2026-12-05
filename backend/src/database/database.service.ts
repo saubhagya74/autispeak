@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import { Pool, type PoolClient } from 'pg';
 import { APP_CONFIG, type AppConfig } from '../config/config.js';
 
@@ -72,7 +72,8 @@ type TransactionContext = { client: PoolClient } | { sqlite: true };
 export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   readonly isPostgres: boolean;
   private readonly postgres: Pool | null;
-  private readonly sqlite: Database.Database | null;
+  private readonly dbPath: string;
+  private sqlite: Database.Database | null = null;
   private readonly transactionContext = new AsyncLocalStorage<TransactionContext>();
   private sqliteLock: Promise<void> = Promise.resolve();
 
@@ -86,19 +87,22 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         connectionTimeoutMillis: 5_000,
         allowExitOnIdle: true,
       });
-      this.sqlite = null;
     } else {
       this.isPostgres = false;
       this.postgres = null;
-      this.sqlite = new Database(config.dbPath);
-      this.sqlite.pragma('journal_mode = WAL');
-      this.sqlite.pragma('foreign_keys = ON');
     }
+    this.dbPath = config.dbPath;
   }
 
   async onModuleInit() {
     if (this.postgres) await this.migratePostgres();
-    else this.migrateSqlite();
+    else {
+      const { default: SqliteDatabase } = await import('better-sqlite3');
+      this.sqlite = new SqliteDatabase(this.dbPath);
+      this.sqlite.pragma('journal_mode = WAL');
+      this.sqlite.pragma('foreign_keys = ON');
+      this.migrateSqlite();
+    }
   }
 
   async query<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<DatabaseResult<T>> {

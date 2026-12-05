@@ -73,11 +73,13 @@ Point a domain at the server, set `DOMAIN=api.example.com` in `.env` (repo root)
 The backend can run as one Vercel Node.js 24 function with Neon Postgres. Set the Vercel project root
 to `backend`, connect a free Neon Postgres integration, and ensure the integration injects
 `DATABASE_URL` for the production environment. The backend selects Postgres whenever that variable
-is present; otherwise it uses the local SQLite file configured by `DB_PATH`.
+is present; local runs without it use the SQLite file configured by `DB_PATH`. Vercel startup fails
+if `DATABASE_URL` is missing, rather than silently using ephemeral storage.
 
 Vercel builds the NestJS app with `backend/vercel.json` and routes requests to the cached function
-in `backend/api/index.js`. Migrations use a Postgres advisory lock, and the serverless connection
-pool is limited to one connection per instance. Keep `JWT_SECRET` and AI provider credentials in
+in `backend/api/index.js`; `backend/public/` is the required, intentionally empty static output.
+Migrations use a Postgres advisory lock, and the serverless connection pool is limited to one
+connection per instance. Keep `JWT_SECRET` and AI provider credentials in
 Vercel's encrypted environment variables only; never put them in the mobile app or repository.
 Check the deployment with `https://<deployment-host>/api/health`.
 

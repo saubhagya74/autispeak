@@ -30,6 +30,13 @@ and do not expose `dist/` or the repository root as static output. Never put dep
 AI keys in the repository or mobile app. The hosted gateway is text-only; server TTS is optional and
 the app must retain device speech fallback.
 
+Verified production API base: `https://autispeak-api.vercel.app/api` (health: `/api/health`).
+The app uses it by default; `EXPO_PUBLIC_API_BASE_URL` overrides the build-time default for local
+development, and users can change/reset the URL in **Settings → Backend connection**. Production
+health and English/Nepali message generation have been verified; saved phrases and guardian data
+persist across deployments. Server TTS returns 503 by design, so speech must use the phone's
+installed voice. No AI provider key belongs in the mobile app.
+
 Keep the Nest packages on the 11.x CommonJS family: Nest 12's ESM-only exports conflict with the
 CommonJS imports used by `@nestjs/throttler` in Vercel's Node runtime. Do not remove the throttler
 guard to work around that module-format issue.

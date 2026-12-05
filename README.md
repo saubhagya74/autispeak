@@ -81,11 +81,13 @@ in `backend/api/index.js`; `backend/public/` is the required, intentionally empt
 Migrations use a Postgres advisory lock, and the serverless connection pool is limited to one
 connection per instance. Keep `JWT_SECRET` and AI provider credentials in
 Vercel's encrypted environment variables only; never put them in the mobile app or repository.
-Check the deployment with `https://<deployment-host>/api/health`.
+The verified API base URL is `https://autispeak-api.vercel.app/api`; its health endpoint is
+`https://autispeak-api.vercel.app/api/health`.
 
-In the mobile app, open **Settings → Backend connection**, enter the hosted HTTPS API address,
-and choose **Save and test**. The address is stored securely on that device and can be reset to the
-built-in default. Local SQLite/Docker remains the default for local development.
+The app uses the verified hosted API URL by default. Override it at build time with
+`EXPO_PUBLIC_API_BASE_URL` for local development, or in **Settings → Backend connection** on-device.
+The address is stored securely and can be reset to the hosted default. Server TTS is disabled on this
+deployment, so the app uses the phone's installed speech voice; no AI provider key is shipped in the app.
 
 ## Configuration (`backend/.env`)
 | Variable | Default | Meaning |

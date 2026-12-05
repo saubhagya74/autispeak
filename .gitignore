@@ -6,3 +6,5 @@ devtools/node_modules/
 devtools/logs/
 dist/
 out/
+.vercel
+.env*

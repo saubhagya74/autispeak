@@ -1,15 +1,15 @@
 /**
  * Default backend address, baked in at build time from EXPO_PUBLIC_API_BASE_URL.
  * 10.0.2.2 is the Android emulator's alias for the computer running `docker compose up`.
- * It can be changed at runtime in Settings → Developer tools → Backend address.
+ * It can be changed at runtime in Settings → Backend connection.
  */
 export const DEFAULT_API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || 'http://10.0.2.2:3000/api').replace(/\/$/, '');
 
 /** App-wide constants. The backend is optional: everything essential works offline. */
 export const config = {
-  requestTimeoutMs: 8000,
+  requestTimeoutMs: 15000,
   /** TTS audio can take a little longer to synthesise than a JSON call. */
-  ttsTimeoutMs: 12000,
+  ttsTimeoutMs: 20000,
   maxSelections: 12,
   maxSelectionLength: 40,
   maxTtsLength: 400,

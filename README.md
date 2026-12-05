@@ -10,19 +10,19 @@ The user picks pictograms. AutiSpeak then helps turn **exactly what they chose**
 | Folder | What |
 | --- | --- |
 | `app/` | Expo / React Native app, using the `rn-angular-template` architecture |
-| `backend/` | NestJS 12 API (Node 24, ESM, SQLite) |
+| `backend/` | NestJS 12 API (Node 24, ESM, Postgres on Vercel or SQLite locally) |
 | `devtools/` | WebSocket proxy that drives the app remotely for testing |
 | `docker/android/` | Docker image that builds the Android APK (no local Android SDK needed) |
 | `deploy/` | Optional Caddy HTTPS reverse proxy |
 | `scripts/` | `build-apk.sh` (Linux/macOS) and `build-apk.ps1` (Windows) |
 
-Everything runs locally with Docker. There is no cloud dependency except the AI provider you choose
-(OpenAI by default, or a free local model through Ollama).
+The full stack can run locally with Docker. For a hosted setup, the backend can use Vercel and Neon;
+the mobile app keeps its offline board, saved phrases, templates and phone speech either way.
 
 ## Architecture
 
 ```
- App (Expo) ──HTTP(S)──► api  (NestJS :3000, SQLite volume)  ──► AI provider (OpenAI-compatible)
+ App (Expo) ──HTTP(S)──► api  (NestJS :3000, Neon Postgres / SQLite volume)  ──► AI provider (OpenAI-compatible)
      │                    │  per-device + global daily limits      gpt-4o-mini        (sentences)
      │                    │  $10/month budget cap                  gpt-4o-mini-tts    (voice)
      │                    │                                        or Ollama (local, free)
@@ -69,11 +69,28 @@ docker compose up -d api
 Point a domain at the server, set `DOMAIN=api.example.com` in `.env` (repo root), then
 `docker compose --profile https up -d`. Caddy gets a Let's Encrypt certificate automatically.
 
+## Hosted deployment (Vercel + Neon)
+The backend can run as one Vercel Node.js 24 function with Neon Postgres. Set the Vercel project root
+to `backend`, connect a free Neon Postgres integration, and ensure the integration injects
+`DATABASE_URL` for the production environment. The backend selects Postgres whenever that variable
+is present; otherwise it uses the local SQLite file configured by `DB_PATH`.
+
+Vercel builds the NestJS app with `backend/vercel.json` and routes requests to the cached function
+in `backend/api/index.js`. Migrations use a Postgres advisory lock, and the serverless connection
+pool is limited to one connection per instance. Keep `JWT_SECRET` and AI provider credentials in
+Vercel's encrypted environment variables only; never put them in the mobile app or repository.
+Check the deployment with `https://<deployment-host>/api/health`.
+
+In the mobile app, open **Settings → Backend connection**, enter the hosted HTTPS API address,
+and choose **Save and test**. The address is stored securely on that device and can be reset to the
+built-in default. Local SQLite/Docker remains the default for local development.
+
 ## Configuration (`backend/.env`)
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `JWT_SECRET` | – | 32+ random chars (required) |
-| `DB_PATH` | `/data/autispeak.db` | SQLite file (Docker volume `api-data`) |
+| `DATABASE_URL` | unset | Optional Postgres connection string; when set, it takes precedence over SQLite |
+| `DB_PATH` | `/data/autispeak.db` | Local SQLite file (Docker volume `api-data`) when `DATABASE_URL` is unset |
 | `AI_BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible endpoint |
 | `AI_API_KEY` | placeholder | Your key; placeholders count as "not set" |
 | `AI_MODEL` | `gpt-4o-mini` | Sentence model |
@@ -82,7 +99,7 @@ Point a domain at the server, set `DOMAIN=api.example.com` in `.env` (repo root)
 | `DAILY_AI_LIMIT` / `DAILY_TTS_LIMIT` | `60` / `200` | Per device per day |
 | `GLOBAL_DAILY_AI_LIMIT` | `3000` | All devices per day |
 
-Database migrations live in the `MIGRATIONS` array in `backend/src/database/database.service.ts` and run automatically at start.
+Database migrations live in `backend/src/database/database.service.ts` and run automatically at start. PostgreSQL migrations are serialized with a database advisory lock; local development and Docker continue to use SQLite.
 
 ### Intent-preserving message engine
 1. The app sends only the selected labels, style and language. Nothing from this call is stored.
@@ -99,7 +116,7 @@ Database migrations live in the `MIGRATIONS` array in `backend/src/database/data
 | Per request | 300 output tokens; at most 12 selections of 40 chars; 8 s timeout |
 | Per device per day | **60 AI** messages and **200 TTS** calls (HTTP 429 → template / phone voice) |
 | Global per day | **3000 AI** calls |
-| Money | **$10/month** tracked in SQLite (`spend` table) from real token usage; also set a $10 project budget at the provider |
+| Money | **$10/month** tracked in the database (`spend` table) from real token usage; also set a $10 project budget at the provider |
 | HTTP | 60 requests/min per IP; 16 KB bodies |
 
 ### Privacy
@@ -130,7 +147,7 @@ cd backend && npm ci && npm test
 cp .env.example .env   # set JWT_SECRET, DB_PATH=./autispeak.db, AI_API_KEY
 npm run dev            # http://localhost:3000/api
 
-cd app && npm ci && npx expo start
+cd app && npm ci && npm test && npx expo start
 ```
 
 ## Building the APK (Docker)
@@ -144,7 +161,7 @@ SIGNING_DIR=~/autispeak-signing API_URL=https://api.example.com/api scripts/buil
 $env:API_URL = "http://192.168.1.50:3000/api"; .\scripts\build-apk.ps1
 ```
 `API_URL` is baked in as the default backend; it can be changed in the app later
-(**Settings → Developer tools → Backend address**). `SIGNING_DIR` holds a `*.keystore` and `credentials.env`
+(**Settings → Backend connection**). `SIGNING_DIR` holds a `*.keystore` and `credentials.env`
 (`PASSWORD=…`, `KEY_ALIAS=…`); it is never committed. Without it the APK is debug-signed (fine for testing).
 The build needs about 8 GB of RAM for Docker and ~15 GB of disk.
 

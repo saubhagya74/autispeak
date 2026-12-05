@@ -9,12 +9,11 @@ export class MeController {
 
   /** Right to erasure: deletes the device and everything linked to it (FK cascade). */
   @Delete()
-  remove(@DeviceId() deviceId: string) {
-    const db = this.database.db;
-    db.transaction(() => {
-      db.prepare('DELETE FROM usage WHERE scope = ?').run(deviceId);
-      db.prepare('DELETE FROM devices WHERE id = ?').run(deviceId);
-    })();
+  async remove(@DeviceId() deviceId: string) {
+    await this.database.transaction(async (db) => {
+      await db.query('DELETE FROM usage WHERE scope = ?', [deviceId]);
+      await db.query('DELETE FROM devices WHERE id = ?', [deviceId]);
+    });
     return { ok: true };
   }
 }

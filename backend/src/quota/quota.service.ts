@@ -23,28 +23,42 @@ export class QuotaService {
     return kind === 'ai' ? this.config.dailyAiLimitPerDevice : this.config.dailyTtsLimitPerDevice;
   }
 
-  get(deviceId: string, kind: QuotaKind): QuotaState {
-    const row = this.database.db.prepare('SELECT count FROM usage WHERE scope = ? AND day = ? AND kind = ?').get(deviceId, this.today(), kind) as { count: number } | undefined;
-    return { used: row?.count ?? 0, limit: this.limitFor(kind) };
+  async get(deviceId: string, kind: QuotaKind): Promise<QuotaState> {
+    const row = (await this.database.query<{ count: number | string }>(
+      'SELECT count FROM usage WHERE scope = ? AND day = ? AND kind = ?',
+      [deviceId, this.today(), kind],
+    )).rows[0];
+    return { used: Number(row?.count ?? 0), limit: this.limitFor(kind) };
   }
 
   /** Atomically consumes one unit or throws 429. */
-  consume(deviceId: string, kind: QuotaKind): QuotaState {
+  async consume(deviceId: string, kind: QuotaKind): Promise<QuotaState> {
     const day = this.today();
     const limit = this.limitFor(kind);
-    const db = this.database.db;
-    const tx = db.transaction(() => {
-      const current = this.get(deviceId, kind);
+    const result = await this.database.transaction(async (db) => {
+      if (this.database.isPostgres) await db.query('SELECT pg_advisory_xact_lock(?)', [682194722]);
+      const readCount = async (scope: string) => {
+        const row = (await db.query<{ count: number | string }>(
+          'SELECT count FROM usage WHERE scope = ? AND day = ? AND kind = ?',
+          [scope, day, kind],
+        )).rows[0];
+        return Number(row?.count ?? 0);
+      };
+      const current = { used: await readCount(deviceId), limit };
       if (current.used >= limit) return { ok: false, state: current };
       if (kind === 'ai') {
-        const g = db.prepare('SELECT count FROM usage WHERE scope = ? AND day = ? AND kind = ?').get(GLOBAL, day, kind) as { count: number } | undefined;
-        if ((g?.count ?? 0) >= this.config.dailyAiLimitGlobal) return { ok: false, state: current };
-        db.prepare('INSERT INTO usage (scope, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(scope, day, kind) DO UPDATE SET count = count + 1').run(GLOBAL, day, kind);
+        if ((await readCount(GLOBAL)) >= this.config.dailyAiLimitGlobal) return { ok: false, state: current };
+        await db.query(
+          'INSERT INTO usage (scope, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(scope, day, kind) DO UPDATE SET count = count + 1',
+          [GLOBAL, day, kind],
+        );
       }
-      db.prepare('INSERT INTO usage (scope, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(scope, day, kind) DO UPDATE SET count = count + 1').run(deviceId, day, kind);
+      await db.query(
+        'INSERT INTO usage (scope, day, kind, count) VALUES (?, ?, ?, 1) ON CONFLICT(scope, day, kind) DO UPDATE SET count = count + 1',
+        [deviceId, day, kind],
+      );
       return { ok: true, state: { used: current.used + 1, limit } };
     });
-    const result = tx();
     if (!result.ok) {
       throw new HttpException({ message: 'Daily limit reached. Simple sentences still work.', quota: result.state }, HttpStatus.TOO_MANY_REQUESTS);
     }

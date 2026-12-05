@@ -1,6 +1,7 @@
 export interface AppConfig {
   port: number;
   host: string;
+  databaseUrl: string;
   dbPath: string;
   jwtSecret: string;
   /** Any OpenAI-compatible API: OpenAI, OpenRouter, Groq, or a local Ollama (http://ollama:11434/v1). */
@@ -35,12 +36,14 @@ const key = (v: string | undefined) => (/^<.*>$|REPLACE_ME|^changeme$/i.test(str
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const jwtSecret = key(env.JWT_SECRET);
   if (jwtSecret.length < 32) throw new Error('JWT_SECRET missing or shorter than 32 characters (see backend/.env.example)');
+  if (env.VERCEL && !str(env.DATABASE_URL)) throw new Error('DATABASE_URL is required on Vercel; configure persistent PostgreSQL');
   const aiBaseUrl = str(env.AI_BASE_URL, 'https://api.openai.com/v1').replace(/\/$/, '');
   const aiApiKey = key(env.AI_API_KEY);
   const level = str(env.LOG_LEVEL, 'info');
   return {
     port: num(env.PORT, 3000),
     host: str(env.HOST, '127.0.0.1'),
+    databaseUrl: str(env.DATABASE_URL),
     dbPath: str(env.DB_PATH, './autispeak.db'),
     jwtSecret,
     aiBaseUrl,

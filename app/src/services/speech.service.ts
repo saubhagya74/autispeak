@@ -7,6 +7,9 @@ import { config } from '../core/config';
 import { createLogger } from '../core/logger';
 import type { Language } from '../core/preferences';
 import { apiService } from './api.service';
+import { findDeviceVoice, speakWithFallback, type SpeakResult } from './speech-fallback';
+
+export type { SpeakResult } from './speech-fallback';
 
 const log = createLogger('speech');
 
@@ -17,9 +20,6 @@ export interface SpeakOptions {
   /** When false the online voice is skipped and the phone voice is used straight away. */
   online: boolean;
 }
-
-/** Which voice was actually used, so the UI can say "Using the phone voice". */
-export type SpeakResult = 'online' | 'device' | 'stopped';
 
 let speaking = false;
 let player: AudioPlayer | null = null;
@@ -48,15 +48,23 @@ function deviceLanguage(language: Language) {
   return language === 'ne' ? 'ne-NP' : 'en-US';
 }
 
-function speakOnDevice(text: string, options: SpeakOptions, id: number): Promise<SpeakResult> {
+async function speakOnDevice(text: string, options: SpeakOptions, id: number): Promise<SpeakResult> {
+  let voice: string | undefined;
+  try {
+    const availableVoices = await Speech.getAvailableVoicesAsync();
+    voice = findDeviceVoice(options.language, options.voice, availableVoices);
+  } catch (error) {
+    log.warn('device voices could not be listed; using system default', { id, error });
+  }
+  log.info('speaking with device voice', { id, length: text.length, language: options.language });
   return new Promise((resolve) => {
     const done = () => {
       if (id === generation) setSpeaking(false);
       resolve('device');
     };
-    log.info('speaking with device voice', { id, length: text.length, language: options.language });
     Speech.speak(text, {
       language: deviceLanguage(options.language),
+      ...(voice ? { voice } : {}),
       rate: options.rate,
       onDone: done,
       onStopped: done,
@@ -107,16 +115,15 @@ export const speechService = {
     const id = ++generation;
     log.debug('speak requested', { id, length: clean.length, truncated: clean.length < text.trim().length, online: options.online });
     setSpeaking(true);
-    if (options.online) {
-      try {
+    return speakWithFallback(
+      options.online,
+      async () => {
         await speakOnline(clean, options, id);
         return id === generation ? 'online' : 'stopped';
-      } catch (error) {
-        log.info('online voice unavailable, using device voice', { id, error });
-      }
-    }
-    if (id !== generation) return 'stopped';
-    return speakOnDevice(clean, options, id);
+      },
+      () => (id === generation ? speakOnDevice(clean, options, id) : Promise.resolve('stopped')),
+      (error) => log.info('online voice unavailable, using device voice', { id, error }),
+    );
   },
 
   stop() {

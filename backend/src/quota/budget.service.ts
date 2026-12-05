@@ -24,12 +24,13 @@ export class BudgetService {
     return new Date().toISOString().slice(0, 7);
   }
 
-  get(): BudgetState {
+  async get(): Promise<BudgetState> {
     const month = this.month();
-    const row = this.database.db.prepare('SELECT micro_usd, ai_calls, tts_calls FROM spend WHERE month = ?').get(month) as
-      | { micro_usd: number; ai_calls: number; tts_calls: number }
-      | undefined;
-    const spentUsd = (row?.micro_usd ?? 0) / 1e6;
+    const row = (await this.database.query<{ micro_usd: number | string; ai_calls: number; tts_calls: number }>(
+      'SELECT micro_usd, ai_calls, tts_calls FROM spend WHERE month = ?',
+      [month],
+    )).rows[0];
+    const spentUsd = Number(row?.micro_usd ?? 0) / 1e6;
     const limitUsd = this.config.monthlyBudgetUsd;
     return { month, limitUsd, spentUsd: Math.round(spentUsd * 10000) / 10000, aiCalls: row?.ai_calls ?? 0, ttsCalls: row?.tts_calls ?? 0, exhausted: limitUsd > 0 && spentUsd >= limitUsd };
   }
@@ -42,13 +43,12 @@ export class BudgetService {
     return (chars / 1000) * this.config.ttsPricePerThousandChars;
   }
 
-  record(kind: 'ai' | 'tts', usd: number) {
+  async record(kind: 'ai' | 'tts', usd: number) {
     const micro = Math.max(0, Math.round(usd * 1e6));
-    this.database.db
-      .prepare(
-        `INSERT INTO spend (month, micro_usd, ai_calls, tts_calls) VALUES (?, ?, ?, ?)
-         ON CONFLICT(month) DO UPDATE SET micro_usd = micro_usd + excluded.micro_usd, ai_calls = ai_calls + excluded.ai_calls, tts_calls = tts_calls + excluded.tts_calls`,
-      )
-      .run(this.month(), micro, kind === 'ai' ? 1 : 0, kind === 'tts' ? 1 : 0);
+    await this.database.query(
+      `INSERT INTO spend (month, micro_usd, ai_calls, tts_calls) VALUES (?, ?, ?, ?)
+       ON CONFLICT(month) DO UPDATE SET micro_usd = spend.micro_usd + excluded.micro_usd, ai_calls = spend.ai_calls + excluded.ai_calls, tts_calls = spend.tts_calls + excluded.tts_calls`,
+      [this.month(), micro, kind === 'ai' ? 1 : 0, kind === 'tts' ? 1 : 0],
+    );
   }
 }

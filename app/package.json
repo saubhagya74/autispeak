@@ -29,6 +29,7 @@
   },
   "scripts": {
     "start": "expo start",
+    "test": "node --experimental-strip-types --test test/*.test.mjs",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",

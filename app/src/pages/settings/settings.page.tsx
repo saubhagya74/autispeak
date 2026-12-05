@@ -1,6 +1,6 @@
-import { Text } from 'react-native';
+import { Text, TextInput } from 'react-native';
 
-import { useStyles } from '../../core/theme';
+import { useStyles, useTheme } from '../../core/theme';
 import { AppButton, Card, OptionGroup, Screen, ToggleRow } from '../../shared/components';
 import { useSettingsLogic } from './settings.logic';
 import { createStyles } from './settings.styles';
@@ -8,6 +8,7 @@ import { createStyles } from './settings.styles';
 export function SettingsPage() {
   const vm = useSettingsLogic();
   const styles = useStyles(createStyles);
+  const theme = useTheme();
   const { t, prefs, update, options } = vm;
   return (
     <Screen>
@@ -40,6 +41,25 @@ export function SettingsPage() {
         <AppButton devId="open-about" title={t('openAbout')} icon="ⓘ" variant="secondary" onPress={vm.openAbout} />
         <AppButton devId="redo-onboarding" title={t('redoOnboarding')} icon="↺" variant="secondary" onPress={vm.redoOnboarding} />
         <AppButton devId="delete-all" title={t('deleteAll')} icon="✕" variant="danger" busy={vm.deleting} onPress={vm.deleteAll} />
+      </Card>
+
+      <Card title={t('sectionBackend')}>
+        <Text style={styles.hint}>{t('devApiHint')}</Text>
+        <TextInput
+          testID="settings-api-input"
+          value={vm.apiUrl}
+          onChangeText={vm.setApiUrl}
+          placeholder="https://api.example.com/api"
+          placeholderTextColor={theme.colors.muted}
+          accessibilityLabel={t('devApiUrl')}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          style={styles.input}
+        />
+        {vm.apiStatus ? <Text style={styles.status}>{vm.apiStatus}</Text> : null}
+        <AppButton devId="settings-api-save" title={t('devApiSave')} icon="✓" busy={vm.savingApi} onPress={vm.saveApi} />
+        <AppButton devId="settings-api-reset" title={t('devApiReset')} variant="quiet" disabled={vm.savingApi} onPress={vm.resetApi} />
       </Card>
 
       <Card title={t('sectionDeveloper')}>

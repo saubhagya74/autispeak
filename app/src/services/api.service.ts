@@ -113,11 +113,17 @@ async function apiBase(): Promise<string> {
 
 /** Accepts "192.168.1.5:3000", "http://host:3000" or ".../api"; returns "<scheme>://host[:port]/api". */
 export function normaliseBaseUrl(input: string): string | null {
-  let url = input.trim().replace(/\/+$/, '');
-  if (!url) return null;
-  if (!/^https?:\/\//i.test(url)) url = `http://${url}`;
-  if (!/^https?:\/\/[^\s/]+(\/[^\s]*)?$/i.test(url)) return null;
-  return /\/api$/.test(url) ? url : `${url}/api`;
+  let value = input.trim();
+  if (!value) return null;
+  if (!/^https?:\/\//i.test(value)) value = `http://${value}`;
+  try {
+    const url = new URL(value);
+    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password || url.search || url.hash) return null;
+    const path = url.pathname.replace(/\/+$/, '');
+    return `${url.protocol}//${url.host}${path.endsWith('/api') ? path : `${path}/api`}`;
+  } catch {
+    return null;
+  }
 }
 
 async function register(): Promise<string> {
@@ -224,12 +230,13 @@ export const apiService = {
   /** Points the app at another backend. Tokens belong to one server, so the old one is dropped. */
   async setBaseUrl(input: string | null): Promise<string> {
     const next = input === null ? DEFAULT_API_BASE_URL : normaliseBaseUrl(input);
-    if (!next) throw new ApiError('bad', 'Address must look like http://192.168.1.5:3000');
+    if (!next) throw new ApiError('bad', 'Enter a valid HTTP or HTTPS backend address');
     log.info('backend address changed', { url: next, isDefault: next === DEFAULT_API_BASE_URL });
     if (next === DEFAULT_API_BASE_URL) await SecureStore.deleteItemAsync(BASE_URL_KEY);
     else await SecureStore.setItemAsync(BASE_URL_KEY, next);
     baseUrl = next;
     tokenCache = null;
+    registering = null;
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     return next;
   },

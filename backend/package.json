@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node -e \"require('fs').rmSync('dist-test',{recursive:true,force:true})\" && tsc -p tsconfig.test.json && node --test \"dist-test/test/*.test.js\""
   },
-  "description": "AutiSpeak API (NestJS) - intent-preserving AAC message engine (OpenAI-compatible AI, SQLite)",
+  "description": "AutiSpeak API (NestJS) - intent-preserving AAC message engine (OpenAI-compatible AI, Postgres/SQLite)",
   "dependencies": {
     "@nestjs/common": "^12.5.0",
     "@nestjs/core": "^12.5.0",
@@ -20,6 +20,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "helmet": "^8.3.0",
+    "pg": "^8.16.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
@@ -28,6 +29,7 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.5",
+    "@types/pg": "^8.15.5",
     "@types/supertest": "^7.2.1",
     "supertest": "^7.3.2",
     "typescript": "~6.0"

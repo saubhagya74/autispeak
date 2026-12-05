@@ -23,18 +23,18 @@ export class MessagesService {
 
   async generate(deviceId: string, selections: string[], style: Style, language: Language): Promise<GenerateResponse> {
     const template = buildTemplateMessage(selections, language);
-    if (!this.ai.enabled) return { ...template, source: 'template', quota: this.quota.get(deviceId, 'ai') };
-    if (this.budget.get().exhausted) {
+    if (!this.ai.enabled) return { ...template, source: 'template', quota: await this.quota.get(deviceId, 'ai') };
+    if ((await this.budget.get()).exhausted) {
       this.telemetry.event('message_fallback', { reason: 'budget' });
-      return { ...template, source: 'template', quota: this.quota.get(deviceId, 'ai') };
+      return { ...template, source: 'template', quota: await this.quota.get(deviceId, 'ai') };
     }
 
-    const quota = this.quota.consume(deviceId, 'ai');
+    const quota = await this.quota.consume(deviceId, 'ai');
     const started = Date.now();
     try {
       const { parsed, inputTokens, outputTokens } = await this.ai.generate(selections, style, language);
       const usd = this.budget.aiCost(inputTokens, outputTokens);
-      this.budget.record('ai', usd);
+      await this.budget.record('ai', usd);
       // Small models sometimes leave the alternative blank; reuse the template one rather than discard a good suggestion.
       if (parsed && typeof parsed === 'object') {
         const p = parsed as Partial<MessageResult>;

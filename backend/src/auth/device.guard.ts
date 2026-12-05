@@ -1,7 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException, createParamDecorator } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
-import { DatabaseService } from '../database/database.service.js';
+import { DatabaseService, databaseTimestamp } from '../database/database.service.js';
 
 export interface DeviceRequest extends Request {
   deviceId?: string;
@@ -22,8 +22,11 @@ export class DeviceGuard implements CanActivate {
     } catch {
       throw new UnauthorizedException('Invalid device token');
     }
-    const row = this.database.db.prepare('UPDATE devices SET last_seen_at = datetime(\'now\') WHERE id = ?').run(sub);
-    if (row.changes === 0) throw new UnauthorizedException('Unknown device');
+    const result = await this.database.query<{ id: string }>(
+      'UPDATE devices SET last_seen_at = ? WHERE id = ? RETURNING id',
+      [databaseTimestamp(), sub],
+    );
+    if (result.rowCount === 0) throw new UnauthorizedException('Unknown device');
     req.deviceId = sub;
     return true;
   }

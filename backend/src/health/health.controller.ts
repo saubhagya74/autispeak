@@ -18,9 +18,9 @@ export class HealthController {
   ) {}
 
   @Get()
-  get() {
-    this.database.db.prepare('SELECT 1').get();
-    const budget = this.budget.get();
+  async get() {
+    await this.database.query('SELECT 1');
+    const budget = await this.budget.get();
     return {
       ok: true,
       service: 'autispeak-api',

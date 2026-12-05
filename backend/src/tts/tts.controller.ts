@@ -34,7 +34,7 @@ export class TtsController {
   @HttpCode(200)
   async speak(@DeviceId() deviceId: string, @Body() body: TtsDto, @Res() res: Response) {
     if (!this.tts.enabled) throw new ServiceUnavailableException('Server voice is not configured');
-    this.quota.consume(deviceId, 'tts');
+    await this.quota.consume(deviceId, 'tts');
     const audio = await this.tts.synthesize(body.text.trim(), body.language, body.voice, body.rate ?? 1);
     res.set({ 'Content-Type': 'audio/mpeg', 'Content-Length': String(audio.length), 'Cache-Control': 'no-store' });
     res.end(audio);

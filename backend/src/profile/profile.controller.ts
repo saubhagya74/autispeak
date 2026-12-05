@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Put, UseGuards } from '@nestjs/common';
 import { IsBoolean, IsIn, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { DeviceGuard, DeviceId } from '../auth/device.guard.js';
-import { DatabaseService } from '../database/database.service.js';
+import { DatabaseService, databaseTimestamp } from '../database/database.service.js';
 
 export const DEFAULT_PROFILE = {
   style: 'simple',
@@ -33,8 +33,8 @@ class ProfileDto {
 export class ProfileController {
   constructor(private readonly database: DatabaseService) {}
 
-  private read(deviceId: string) {
-    const row = this.database.db.prepare('SELECT data FROM profiles WHERE device_id = ?').get(deviceId) as { data: string } | undefined;
+  private async read(deviceId: string) {
+    const row = (await this.database.query<{ data: string }>('SELECT data FROM profiles WHERE device_id = ?', [deviceId])).rows[0];
     return { ...DEFAULT_PROFILE, ...(row ? JSON.parse(row.data) : {}) };
   }
 
@@ -44,11 +44,13 @@ export class ProfileController {
   }
 
   @Put()
-  update(@DeviceId() deviceId: string, @Body() body: ProfileDto) {
-    const next = { ...this.read(deviceId), ...Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined)) };
-    this.database.db
-      .prepare(`INSERT INTO profiles (device_id, data) VALUES (?, ?) ON CONFLICT(device_id) DO UPDATE SET data = excluded.data, updated_at = datetime('now')`)
-      .run(deviceId, JSON.stringify(next));
+  async update(@DeviceId() deviceId: string, @Body() body: ProfileDto) {
+    const next = { ...(await this.read(deviceId)), ...Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined)) };
+    await this.database.query(
+      `INSERT INTO profiles (device_id, data, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(device_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`,
+      [deviceId, JSON.stringify(next), databaseTimestamp()],
+    );
     return next;
   }
 }

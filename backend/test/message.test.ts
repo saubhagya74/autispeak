@@ -54,3 +54,9 @@ test('placeholder API keys count as not configured', () => {
   assert.equal(loadConfig({ ...base, AI_API_KEY: '<your-openai-api-key>' }).aiApiKey, '');
   assert.equal(loadConfig({ ...base, AI_API_KEY: 'sk-abc' }).ttsApiKey, 'sk-abc');
 });
+
+test('Vercel requires persistent PostgreSQL instead of falling back to ephemeral SQLite', () => {
+  const base = { JWT_SECRET: 'x'.repeat(40), VERCEL: '1' };
+  assert.throws(() => loadConfig(base), /DATABASE_URL is required on Vercel/);
+  assert.equal(loadConfig({ ...base, DATABASE_URL: 'postgres://db.example/autispeak' }).databaseUrl, 'postgres://db.example/autispeak');
+});

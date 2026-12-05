@@ -75,13 +75,13 @@ test('spend is recorded and the monthly budget cap falls back to the template', 
   assert.equal(health.budget.limitUsd, 1);
   assert.ok(health.budget.spentUsd > 0);
   const budget = app.get(BudgetService);
-  budget.record('ai', 5);
+  await budget.record('ai', 5);
   agentReply = { suggested_message: 'Break.', alternative_message: 'A break.', source_selections: [], clarification_required: false, clarification_question: '' };
   const r = await request(server).post('/api/messages/generate').set(auth()).send({ selections: ['break'], style: 'short', language: 'en' }).expect(200);
   assert.equal(r.body.source, 'template');
   assert.equal(r.body.quota.used, 3);
   assert.equal((await request(server).get('/api/health').expect(200)).body.budget.exhausted, true);
-  app.get(DatabaseService).db.exec('DELETE FROM spend');
+  await app.get(DatabaseService).query('DELETE FROM spend');
 });
 
 test('daily AI limit returns 429', async () => {
@@ -89,6 +89,21 @@ test('daily AI limit returns 429', async () => {
   await request(server).post('/api/messages/generate').set(auth()).send({ selections: ['break'], style: 'short', language: 'en' }).expect(200);
   const r = await request(server).post('/api/messages/generate').set(auth()).send({ selections: ['break'], style: 'short', language: 'en' }).expect(429);
   assert.equal(r.body.quota.limit, 4);
+});
+
+test('daily AI quota remains atomic across simultaneous requests', async () => {
+  agentReply = { suggested_message: 'Break.', alternative_message: 'A break.', source_selections: [], clarification_required: false, clarification_question: '' };
+  const other = (await request(server).post('/api/auth/device').send({}).expect(200)).body.token;
+  const results = await Promise.all(
+    Array.from({ length: 8 }, () =>
+      request(server)
+        .post('/api/messages/generate')
+        .set({ Authorization: `Bearer ${other}` })
+        .send({ selections: ['break'], style: 'short', language: 'en' }),
+    ),
+  );
+  assert.equal(results.filter((result) => result.status === 200).length, 4);
+  assert.equal(results.filter((result) => result.status === 429).length, 4);
 });
 
 test('tts answers 503 when no server voice is configured (app uses the phone voice)', async () => {

@@ -43,7 +43,7 @@ export class TtsService {
     const key = createHash('sha256').update(`${chosen}|${language}|${rate}|${text}`).digest('hex');
     const hit = this.cache.get(key);
     if (hit) return hit;
-    if (this.budget.get().exhausted) throw new ServiceUnavailableException('Monthly budget used up');
+    if ((await this.budget.get()).exhausted) throw new ServiceUnavailableException('Monthly budget used up');
 
     const { ttsBaseUrl, ttsApiKey, ttsModel } = this.config;
     const started = Date.now();
@@ -70,7 +70,7 @@ export class TtsService {
     }
     const audio = Buffer.from(await res.arrayBuffer());
     const usd = this.budget.ttsCost(text.length);
-    this.budget.record('tts', usd);
+    await this.budget.record('tts', usd);
     this.telemetry.event('tts_synthesized', { language, chars: text.length, usd, ms: Date.now() - started });
     if (this.cache.size >= this.maxCache) this.cache.delete(this.cache.keys().next().value!);
     this.cache.set(key, audio);
